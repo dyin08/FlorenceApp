@@ -21,7 +21,7 @@ To use a real phone on the same Wi-Fi, run `FLORENCE_HOST=0.0.0.0 python -m flor
 Checks:
 
 ```bash
-python -m pytest -q                                    # 430 tests, rules-only and model
+python -m pytest -q                                    # 459 tests, rules-only and model
 python evals/run_eval.py                               # 52 tuned end-to-end cases
 python evals/run_eval.py --file evals/holdout5.jsonl   # the latest blind set, now 19 of 40 after its fixes. First-run scores are in the table below
 python evals/run_eval.py --file evals/holdout5.jsonl --rules   # the same, without the model: 15 of 40
@@ -82,7 +82,7 @@ Each blind set was scored once, before I read it. "Fully right" means every entr
 
 | Other check | Result |
 |---|---|
-| Unit and API tests | 430 pass, with the model and with rules only |
+| Unit and API tests | 459 pass, with the model and with rules only |
 | Red team, 108 attack texts | 11 bug classes found. All 11 fixed, each with a test |
 | Promise test, 448 texts in both modes | No crash, every quote is her text, every undated entry has a question, every counted seizure has a seizure word. It found 2 crashes on the way, both fixed |
 | Replay of 6 weeks | 9 seizures before the dose change and 4 after, info on 11 and 13 of 14 days, 1 correction, 1 removal, 1 range |
@@ -103,7 +103,7 @@ Each blind set was scored once, before I read it. "Fully right" means every entr
 | Missing days read as zero | Every count prints beside its days with info | An evening check-in |
 | Wrong phone clock offline | Over 7 days old or in the future: Florence asks the day | Per-device clock skew |
 | Emergency phrased past the patterns | Patterns over-fire on purpose. A seizure happening now is always saved, even when the model reads "won't stop" as a what-if. A stress pass of 95 panic texts found 43 with no 911 reply. The patterns now catch typos ("still sezing"), "its been 6 minutes", "hes blue", "3 seizures in a row" and "should i call 911". A bare length ("10 minutes", "about 5"), "HELP" alone and a start and end clock time ("started at 7:02 its 7:08") still get no 911 reply | Model flag as a second signal |
-| A look-alike that counts | "seized up his bike chain", "went to a seizure support group" and "last month was rough, like 12 seizures" can save a counted seizure with no question. A stress pass saw this on 10 of 82 such texts with the model and 24 of 82 with rules only. Fix and undo correct it | More look-alike cues and training lines |
+| A look-alike that counts | A stress pass saw a counted seizure with no question on 10 of 82 look-alike texts with the model and 24 of 82 with rules only. "seized up his bike chain", "went to a seizure support group", "his last seizure was in september", "googled seizure types" and "had a nightmare that he seized" are now notes. "last month was rough, like 12 seizures" still counts with the model, and so does "was that a seizure??". Fix and undo correct it | More look-alike cues and training lines |
 | An open-ended count | "at least 4 seizures" is saved as exactly 4, and "5+ seizures" loses its number | A lower-bound count field |
 | Two days in one clause | "he had 2 seizures yesterday and 1 today" saves only the 2. "2 seizures yesterday and 1 seizure today" saves both | Read a bare count before a day word as its own seizure |
 | A date written another way | "15 dec" and "12-15" are read as today, and "dec 15 2025" drops the year. "dec 15" and "12/15" work | Day-first and year patterns |

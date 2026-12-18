@@ -31,7 +31,7 @@ def _rx(s: str) -> re.Pattern:
     return re.compile(s, _I)
 
 
-_SEIZURE_WORDS = (r"seizures?|seizing|seized|siezures?|sezures?|seazures?|seisures?|seizurs?|seizers?|seizure-?like|"
+_SEIZURE_WORDS = (r"seizures?|seizing|seized(?!\s+up\s+(?:his|her|my|the|carrying|lifting)\b)(?!\s+(?:my|our|their)\b)|siezures?|sezures?|seazures?|seisures?|seizurs?|seizers?|seizure-?like|"
                   r"sz|szs|convulsions?|convulsing|convulsed|convulsi[o\u00f3]n(?:es)?|absence\s+seizures?|absences|"
                   r"staring\s+spells?|tonic[- ]clonic|grand\s+mal|petit\s+mal|drop\s+attacks?|drop\s+seizures?|"
                   r"cluster\s+of\s+seizures|ataque")
@@ -101,7 +101,7 @@ KIND_CUES: list[tuple[str, re.Pattern]] = [
 
 
 _SEIZURE_NOUN = _rx(r"\s+(?:action\s+)?(?:plan|meds?|medicines?|medications?|log|diary|journal|doctor|clinic|dog|monitor|mat|"
-                    r"watch|precautions|protocol|team|nurse|threshold|binder|app|tracker|kit)\b")
+                    r"watch|precautions|protocol|team|nurse|threshold|binder|app|tracker|kit|support|group|awareness|training|foundation|types?|videos?)\b")
 
 
 @dataclass
@@ -145,7 +145,7 @@ _REPORT_NEG = _rx(r"\b(?:never|didn'?t|did\s+not|forgot\s+to|haven'?t|hadn'?t|no
                   r"mention(?:ed)?|write|wrote|record(?:ed)?|text(?:ed)?|send|sent|say|said|put|add(?:ed)?|report(?:ed)?)\b")
 _NOT_EXIST_EXCEPT = _rx(r"\b(?:didn'?t|did\s+not|won'?t|wouldn'?t|couldn'?t|can'?t|doesn'?t)\s+(?:stop|end|let\s+up|quit|wake|respond)\b")
 
-HYPO = _rx(r"\b(?:if(?!\s+(?:it\s+was|that\s+was))|in\s+case|what\s+if|should\s+i|should\s+we|he'?ll|will\s+he|going\s+to|gonna|"
+HYPO = _rx(r"\b(?:if(?!\s+(?:it\s+was|that\s+was))|in\s+case|incase|dreamt|dream(?:ed|ing|s)?\s+(?:that\s+)?(?:he|sam|about)|nightmares?|googl\w+|read(?:ing)?\s+(?:up\s+)?(?:about|on)\s+seiz\w+|what\s+if|should\s+i|should\s+we|he'?ll|will\s+he|going\s+to|gonna|"
            r"plan(?:ning|s)?\s+to|wants?\s+to\s+(?:try|start|switch|up|increase|lower|add|wean)|want\s+to\s+try|"
            r"try(?:ing)?\s+(?:him\s+on|to\s+start)|next\s+(?:week|time|month)|worried|afraid|scared\s+(?:he|that)|"
            r"nervous|hope\s+he\s+doesn'?t|in\s+the\s+future|tomorrow|tmrw|starting\s+(?:next|on)|"
@@ -156,9 +156,12 @@ _NOT_SURE_IF = _rx(r"\bnot\s+sure\s+if\b|\bidk\s+if\b")
 UNSURE = _rx(r"\b(?:i\s+think|i\s+thought|maybe|not\s+sure|unsure|might\s+have\s+(?:been|had)|may\s+have|possibly|probably|"
              r"could\s+have\s+been|could'?ve\s+been|idk|i\s+don'?t\s+know\s+if|i\s+guess|looked\s+like|seemed\s+like|"
              r"kind\s+of\s+like|kinda\s+like|sort\s+of\s+like|almost\s+like|i\s+wonder\s+if|possible|\?{1,}\s*$)")
-HISTORY = _rx(r"\b(?:when\s+he\s+was\s+(?:a\s+baby|little|younger|an?\s+infant|a\s+toddler|\d+|two|three|four|five|six)|"
+HISTORY_GATE = _rx(r"\b(?:when\s+he\s+was\s+(?:a\s+baby|little|younger|an?\s+infant|a\s+toddler|\d+|two|three|four|five|six)|"
               r"his\s+(?:first|very\s+first)\s+(?:seizure|sz)|(?:\d+|a\s+few|two|three|several|couple)\s+(?:years?|yrs?)\s+ago|"
               r"last\s+year|as\s+a\s+baby|he\s+was\s+(?:\d+|two|three|four|five|six)\s+(?:the\s+first\s+time|when)|the\s+first\s+time\s+(?:he|it)\s+(?:ever\s+)?happened|back\s+in\s+\d{4}|used\s+to|years\s+ago|in\s+20[0-2]\d|when\s+he\s+was\s+born)\b")
+HISTORY = _rx(r"\b(?:when\s+he\s+was\s+(?:a\s+baby|little|younger|an?\s+infant|a\s+toddler|\d+|two|three|four|five|six)|"
+              r"his\s+(?:first|very\s+first)\s+(?:seizure|sz)|(?:\d+|a\s+few|two|three|several|couple)\s+(?:years?|yrs?)\s+ago|"
+              r"last\s+year|as\s+a\s+baby|he\s+was\s+(?:\d+|two|three|four|five|six)\s+(?:the\s+first\s+time|when)|the\s+first\s+time\s+(?:he|it)\s+(?:ever\s+)?happened|back\s+in\s+\d{4}|used\s+to|years\s+ago|in\s+20[0-2]\d|when\s+he\s+was\s+born|last\s+month|(?:his|her|the)\s+last\s+(?:seizure|sz|one)\s+was|been\s+[^.]{0,30}since\s+(?:his|her|the)\s+last\s+(?:seizure|sz|one))\b")
 OTHER_SUBJECT = _rx(r"\b(?:my\s+friend'?s?\s+(?:son|daughter|kid|child|boy|girl|baby|little\s+one)|"
                     r"(?:her|his|their)\s+(?:son|daughter|kid)|"
                     r"(?:his|sam'?s|my)\s+(?:(?:little|big|older|younger|baby|twin|half|step)[\s-]+)?"

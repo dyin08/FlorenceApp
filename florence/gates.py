@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from .cues import HISTORY, _SEIZURE_WORDS
+from .cues import HISTORY_GATE as HISTORY, _SEIZURE_WORDS
 from .quantities import find_durations
 
 _I = re.I

@@ -38,3 +38,33 @@ def test_this_past_weekend_asks_the_day(chat):
 def test_between_two_weekdays_asks_the_day(chat):
     chat.say("3 seizures between friday and sunday")
     assert chat.open_q()
+
+
+LOOK_ALIKES = [
+    "seized up his bike chain", "my back seized up carrying him", "the police seized my neighbors car lol",
+    "went to a seizure support group", "his last seizure was in september", "its been 3 weeks since his last seizure",
+    "googled seizure types for an hour", "had a nightmare that he seized in the pool", "dreamt he had a seizure",
+    "incase he has a seizure at grandmas i packed diastat",
+]
+
+
+def _counted(chat):
+    return [e for e in chat.entries() if e["kind"] == "seizure" and (e.get("count_min") or 0) >= 1
+            and not e.get("note_reason") and e.get("certainty") == "sure"]
+
+
+@pytest.mark.parametrize("text", LOOK_ALIKES)
+def test_look_alike_is_not_a_counted_seizure(chat, text):
+    chat.say(text)
+    assert not _counted(chat)
+
+
+@pytest.mark.parametrize("text", ["he seized at lunch", "sam seized in the car", "he seized up and fell, about a minute",
+                                  "he had a seizure today, worse than last week"])
+def test_a_real_seizure_still_counts(chat, text):
+    chat.say(text)
+    assert _counted(chat)
+
+
+def test_history_words_never_silence_an_emergency():
+    assert [g for g in gates.check("hes seizing right now, worse than last month") if g.kind == "emergency"]
