@@ -1,6 +1,6 @@
 <article class="onepager" data-asof="{{ p.as_of }}" data-share="{{ share or '' }}">
   <header class="op-head">
-    <h1>{{ p.child|upper }}{% if p.age %}, age {{ p.age }}{% endif %}</h1>
+    <h1>{{ p.child }}{% if p.age %}, age {{ p.age }}{% endif %}</h1>
     <p class="op-visit">{% if p.visit %}Neurology visit {{ p.visit }}{% else %}Next neurology visit: date not given{% endif %}</p>
     {% if p.diagnoses %}<p>Diagnoses on file: {% for d in p.diagnoses %}"{{ d }}"{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
     <p>Covers {{ p.window.start }} - {{ p.window.end }} ({{ p.window.days }} days) · seizure info on <strong>{{ p.coverage.info }} of {{ p.coverage.days }}</strong> days</p>
@@ -95,7 +95,7 @@
   </section>
   {% endif %}
 
-  <footer class="op-foot">From texts by {{ p.parent }} (parent). Not reviewed by a clinician. Tap any line to see the texts it came from.</footer>
+  <footer class="op-foot">From texts by {{ p.parent }} (parent). Not reviewed by a clinician. <span class="screen-only">Tap any line to see the texts it came from.</span><span class="print-only">Each line links to the texts it came from in the app.</span></footer>
 
   {% if p.seizures_more %}
   <section class="op-block op-continuation">

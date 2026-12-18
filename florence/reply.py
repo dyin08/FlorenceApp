@@ -80,7 +80,9 @@ def what_of(e: dict) -> str:
             if e.get("scope") == "part":
                 s += f" ({ascii_fold(e.get('count_text') or e.get('words'))})"
             return s
-        if e.get("certainty") == "unsure":
+        if e.get("note_reason") == "maybe_other":
+            s += " (not counted yet)"
+        elif e.get("certainty") == "unsure":
             s = "possible " + s
         if e.get("duration_text"):
             s += ", " + ascii_fold(e["duration_text"])

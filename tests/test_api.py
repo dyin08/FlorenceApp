@@ -47,6 +47,9 @@ def test_same_client_id_is_one_text(client):
 def test_refusals(client):
     assert send(client, "e1", "   ").status_code == 400
     assert send(client, "e2", "x" * 9000).status_code == 413
+    assert send(client, "e3", "x", answer_to=10 ** 30).status_code == 400
+    assert send(client, "e4", "x", answer_to=-5).status_code == 400
+    assert send(client, "e5", "x", answer_to="nope").status_code == 400
     assert client.get("/api/f/not-a-token/thread").status_code == 404
     assert client.get("/f/not-a-token").status_code == 404
 

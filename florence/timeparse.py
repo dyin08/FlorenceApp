@@ -92,7 +92,7 @@ _WD_ABBR = _P(r"\b(?:(?P<mod>last|this|next|on|past)\s+)(?P<wd>mon|tues?|weds?|t
 _DOM = _P(r"\b(?:on\s+)?the\s+(?P<d>\d{1,2})(?:st|nd|rd|th)\b")
 _MD_NAME = _P(r"\b(?P<m>jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)(?:uary|ruary|ch|il|e|y|ust|tember|ember|ober)?\.?\s+(?P<d>\d{1,2})(?:st|nd|rd|th)?\b(?!\s*(?:min|mins|minutes|sec|secs|seconds|hours?|hrs?|mg|ml|x\b|times|seizures?))")
 _MD_NUM = _P(r"\b(?P<m>\d{1,2})/(?P<d>\d{1,2})(?:/(?P<y>\d{2,4}))?\b")
-_UNDATED = _P(r"\b(?:lately|these\s+days|(?:sometime\s+)?over\s+the\s+weekend|sometime\s+(?:this|last)\s+weekend|the\s+other\s+(?:day|night|morning|afternoon|evening|week)|at\s+some\s+point\s+(?:last|this)\s+week|"
+_UNDATED = _P(r"\b(?:(?:\d+|a|one|two|three|four|five|six|a\s+couple(?:\s+of)?|a\s+few|few|several)\s+(?:weeks?|wks?|months?|mos?)\s+(?:ago|back)|lately|these\s+days|(?:sometime\s+)?over\s+the\s+weekend|(?:sometime\s+)?(?:this|last|the)\s+weekend|the\s+other\s+(?:day|night|morning|afternoon|evening|week)|at\s+some\s+point\s+(?:last|this)\s+week|"
               r"(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\s+or\s+(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*|yesterday\s+or\s+(?:the\s+day\s+before|today)|a\s+few\s+(?:days|nights)\s+(?:ago|back)|sometime\s+(?:last|this)\s+week|(?:last|this)\s+week\s+sometime|earlier\s+(?:this|in\s+the)\s+week|one\s+day\s+(?:last|this)\s+week|recently|a\s+while\s+(?:ago|back)|some\s+time\s+ago|a\s+few\s+weeks\s+ago|not\s+long\s+ago)\b")
 
 _PART_PATTERNS: list[tuple[str, re.Pattern]] = [
@@ -107,7 +107,7 @@ _PART_PATTERNS: list[tuple[str, re.Pattern]] = [
 ]
 
 _ASLEEP_PART = _P(r"\b(?:in\s+his\s+sleep|while\s+(?:he\s+was\s+)?(?:asleep|sleeping)|asleep)\b")
-_CLOCK = _P(r"(?:\b(?P<pre>at|around|about|abt|by|@|~|like)\s*)?(?<![\d:/.])(?P<h>\d{1,2})(?::(?P<m>\d{2}))?\s*(?P<ap>a\.?m\.?|p\.?m\.?|am|pm|a|p)?(?P<ish>ish)?\b(?!\s*(?:min|mins|minutes|sec|secs|seconds|hours?|hrs?|mg|ml|days?|weeks?|years?|yrs?|times|x\b|seizures?|sz|/|\d))")
+_CLOCK = _P(r"(?:\b(?P<pre>at|around|about|abt|by|@|~|like)\s*)?(?<![\d:/.])(?P<h>\d{1,2})(?::(?P<m>\d{2}))?\s*(?P<ap>a\.?m\.?|p\.?m\.?|am|pm|a|p)?(?P<ish>ish)?\b(?!\s*(?:min|mins|minutes|sec|secs|seconds|hours?|hrs?|mg|ml|days?|weeks?|wks?|months?|mos?\b|years?|yrs?|y/?o\b|times|x\b|seizures?|sz|/|\d))")
 
 
 def _clock_matches(text: str) -> list[re.Match]:
@@ -169,14 +169,17 @@ def resolve(text: str, anchor: datetime, tz: str, mode: str = "log", boundary: i
     if m:
         n = _n(m.group("n")) or 1
         unit = 3600 if m.group("u").lower().startswith("h") else 60
-        inst = anchor.astimezone(timezone.utc) - timedelta(seconds=n * unit)
-        loc = inst.astimezone(ZoneInfo(tz))
-        mark(m)
-        ref.date_start = ref.date_end = loc.date()
-        ref.time_local = f"{loc.hour:02d}:{loc.minute:02d}"
-        ref.part = _part_of_hour(loc.hour)
-        ref.precision = "approx_time"
-        return ref
+        if n * unit > 14 * 86400:
+            ref.ask = "day"  # "99999 minutes ago" is not a time to file
+        else:
+            inst = anchor.astimezone(timezone.utc) - timedelta(seconds=n * unit)
+            loc = inst.astimezone(ZoneInfo(tz))
+            mark(m)
+            ref.date_start = ref.date_end = loc.date()
+            ref.time_local = f"{loc.hour:02d}:{loc.minute:02d}"
+            ref.part = _part_of_hour(loc.hour)
+            ref.precision = "approx_time"
+            return ref
     m = _JUSTNOW.search(t)
     other_part = next((pt for pt, pat in _PART_PATTERNS if pat.search(t)), None)
     if m and other_part and other_part != _part_of_hour(local.hour):
@@ -214,7 +217,10 @@ def resolve(text: str, anchor: datetime, tz: str, mode: str = "log", boundary: i
     elif (m := _DAYSAGO.search(t)):
         mark(m)
         n = _n(m.group("n")) or 2
-        day = e - timedelta(days=n)
+        if n > 3650:
+            ref.ask = "day"  # not a real date; asking beats an overflow
+        else:
+            day = e - timedelta(days=n)
         if "couple" in m.group("n").lower() or "few" in m.group("n").lower():
             ref.flags.add("approx_date")
     elif (m := _WEEKAGO.search(t)):

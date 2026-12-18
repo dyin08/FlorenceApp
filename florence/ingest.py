@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import secrets
 import threading
 import time
@@ -53,6 +54,9 @@ def family_by_token(db: DB, token: str):
     return db.q1("SELECT * FROM families WHERE token=?", (token,))
 
 
+_LONE_SURROGATE = re.compile("[\ud800-\udfff]")
+
+
 def _hash(body_raw: str, answer_to, option_id) -> str:
     return hashlib.sha256(f"{body_raw}\x00{answer_to}\x00{option_id}".encode()).hexdigest()
 
@@ -69,6 +73,7 @@ def ingest(db: DB, fam, client_id: str, body_raw: str, composed_at: str | None =
         raise Refused(413, "too_long")  # never cut the end off: it may be "actually, that wasn't a seizure"
     if is_blank(body):
         raise Refused(400, "empty")
+    body_raw = _LONE_SURROGATE.sub("\ufffd", body_raw)  # sqlite and sha256 both refuse these
     h = _hash(body_raw, answer_to, option_id)
     now = now or clock.now()
     with db.tx() as conn:

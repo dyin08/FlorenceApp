@@ -33,7 +33,7 @@ flowchart LR
   REC --> OP[One-pager] --> API
 ```
 
-A fine-tuned MiniLM labels each clause with a kind, a status and an intent. It is a 22 MB int8 ONNX file that runs on the laptop CPU. The model writes no text, so it cannot add a word. Code finds every count, length, time, drug and dose. A seizure counts only when the model and the cue lists both say Sam had one. Any disagreement becomes one question or a note. Every fact has append-only revisions, a changeset per turn for undo, and a pointer to the clause it came from.
+A fine-tuned MiniLM labels each clause with a kind, a status and an intent. It is a 22 MB int8 ONNX file that runs on the laptop CPU. The model writes no text, so it cannot add a word. Code finds every count, length, time, drug and dose. A seizure counts only when the model and the cue lists both say it happened, with a seizure word in her text. Any disagreement becomes one question or a note. Every fact has append-only revisions, a changeset per turn for undo, and a pointer to the clause it came from.
 
 ## How I built it: 5 blind sets, each scored once
 
@@ -49,16 +49,16 @@ I wrote a plan, and six review agents attacked it. I built the deterministic cor
 | 4 | 15 of 40 | 14 | 85% | 86% | 0 of 6 |
 | 5 | 16 of 40 | 12 | 75% | 86% | 1 of 9 |
 
-The set 5 miss was voice typing: "Sam had a seizure" for "saw a kid have a seizure", then "not Sam." Set 5 also caught 4 fields I filled in that she said she didn't know, such as a day for "over the weekend". I fixed both classes. All 213 tests pass. On 100 hand-written test clauses, the model gets all three labels right 91% of the time, against 68% for the cue lists alone.
+The set 5 miss was voice typing: "Sam had a seizure" for "saw a kid have a seizure", then "not Sam." Set 5 also caught 4 fields I filled in that she said she didn't know, such as a day for "over the weekend". I fixed both classes. All 289 tests pass. On 100 hand-written test clauses, the model gets all three labels right 91% of the time, against 68% for the cue lists alone.
 
 ## Failure modes
 
 | Case | Today | Next |
 |---|---|---|
 | Unseen phrasing | 11 to 18 of 40 blind cases are fully right. The misses are mostly extra or missing entries and wrong parts of the day | Real opted-in texts for training |
-| Other children by name | Household names (Nora in the demo) stay notes. Other names are filed as Sam's, but no seizure is counted | A setup screen for names |
+| Other children by name | Household names stay notes. Any other first name is not counted until she answers "was this Sam?" | A setup screen for names |
 | Model and cues wrong the same way | Dated readback, Fix, undo | A second model as tie-break |
-| Same event told twice | Not detected. She can remove one | A possible-repeat flag |
+| Same event told twice | Same words within 10 minutes: Florence asks "same one or another?" Different words are not caught | Match on time and length |
 | Missing days read as zero | Each count prints beside the days it has info for | An evening check-in |
 | Wrong phone clock offline | Over 7 days old or in the future: Florence asks the day | Per-device clock skew |
 | Emergency phrased past the patterns | Patterns over-fire on purpose | The model as a second signal |

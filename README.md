@@ -6,8 +6,10 @@ It is a phone-first web app with no outside calls. A small model I trained reads
 
 ## Run it in 3 commands
 
+Tested on macOS with Python 3.12. The pinned packages need 3.12 or newer.
+
 ```bash
-python3 -m venv .venv && source .venv/bin/activate
+python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python -m florence
 ```
@@ -19,7 +21,7 @@ To use a real phone on the same Wi-Fi, run `FLORENCE_HOST=0.0.0.0 python -m flor
 Checks:
 
 ```bash
-python -m pytest -q                                    # 213 tests, rules-only and model
+python -m pytest -q                                    # 289 tests, rules-only and model
 python evals/run_eval.py                               # 52 tuned end-to-end cases
 python evals/run_eval.py --file evals/holdout5.jsonl   # the latest blind set (also holdout to holdout4)
 python evals/run_eval.py --file evals/holdout5.jsonl --rules   # the same, without the model
@@ -72,7 +74,7 @@ Each blind set was scored once, before I read it. "Fully right" means every entr
 
 | Other check | Result |
 |---|---|
-| Unit and API tests | 213 pass in an isolated venv, with the model and with rules only |
+| Unit and API tests | 289 pass, with the model and with rules only |
 | Replay of 6 weeks | 9 seizures before the dose change and 4 after, info on 11 and 13 of 14 days, 1 correction, 1 removal, 1 range |
 | 52 tuned cases | 52 fully right in both modes |
 | Blind sets 1 to 5 after their fixes (no longer blind) | 37, 36, 37, 38 and 18 of 40 |
@@ -86,18 +88,18 @@ Each blind set was scored once, before I read it. "Fully right" means every entr
 | Phrasing neither reader knows | Note with her words, one-tap refile | Real opted-in texts for training |
 | Model and cues wrong the same way | Dated readback, Fix, undo | A second model as tie-break |
 | A fragment texted much later ("at lunch") | Merged within 10 min, else a note | Reply-to threading |
-| Same event told twice | Not detected; she can remove one | A possible-repeat flag |
+| Same event told twice | The same words within 10 minutes: kept as possible, and Florence asks "same one or another?" Told twice in different words is not detected | Match on time and length too |
 | "today" after midnight | 04:00 day boundary, dated readback | Learn her boundary |
 | Missing days read as zero | Every count prints beside its days with info | An evening check-in |
 | Wrong phone clock offline | Over 7 days old or in the future: Florence asks the day | Per-device clock skew |
-| Emergency phrased past the patterns | Patterns over-fire on purpose | Model flag as a second signal |
+| Emergency phrased past the patterns | Patterns over-fire on purpose. A seizure happening now is always saved, even when the model reads "won't stop" as a what-if | Model flag as a second signal |
 | Drug name not on the list | Kept as she wrote it | A reviewed drug list |
 | Forwarded share link | Unguessable token, generic title, `noindex`, no referrer | Expiry and revocation |
 | Pronouns across texts ("he had another one") | Linked within a turn and to her texts from the last 30 min | Reply-to threading |
-| Other children by name | Names on the household list (Nora in the demo) are kept as notes, never counted. Other names are filed as Sam's, but a seizure still needs a seizure word and Sam as subject | A setup screen for household names |
+| Other children by name | Household names (Nora in the demo) are kept as notes. Any other first name before "had a seizure" is kept with its count and length, not counted, and Florence asks "was this Sam?" A name later in the sentence ("he said emma had one") is missed | A setup screen for household names |
 | Unseen phrasing | 11 to 18 of 40 blind cases fully right. In set 5, matched counts were right 28 of 31 times; the misses were extra entries and parts of day | Real opted-in texts for training |
 | A day or time she says she doesn't know | "lately", "over the weekend" and "Saturday or Sunday" stay undated, with a day question. "told me tonight" is when she heard, not when it happened. Set 5 caught 4 such fields before the fix | More blind sets |
 
-**On iMessage:** every option already has a number, replies stay in 160 plain-ASCII characters, texts are idempotent on a client id, and a 2.5 s quiet window joins a burst into one turn. Moving to SMS is a transport change, not a redesign.
+**On iMessage:** every option already has a number, replies are plain ASCII (67 of 379 test replies run past 160 characters and would need splitting), texts are idempotent on a client id, and a 2.5 s quiet window joins a burst into one turn. Moving to SMS is a transport change, not a redesign.
 
 All data in this repo is made up.

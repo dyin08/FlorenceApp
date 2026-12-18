@@ -167,13 +167,13 @@ OTHER_SUBJECT = _rx(r"\b(?:my\s+friend'?s?\s+(?:son|daughter|kid|child|boy|girl|
                     r"my\s+(?:daughter|husband|wife|partner|mom|dad|mother|father|sister|brother|niece|nephew)|"
                     r"a\s+(?:kid|boy|girl|child|friend)\s+(?:in|at|from)\s+(?:his|the|sam'?s|sams|her|my)|another\s+(?:kid|child|boy|girl|mom|parent)|"
                     r"(?:saw|seen|watched)\s+(?:a|another|some|this|that)\s+(?:little\s+)?(?:kid|boy|girl|child|toddler|baby)|"
-                    r"the\s+other\s+(?:kid|boy|girl)|classmate|neighbou?r'?s?|my\s+friend\b|the\s+dog|our\s+dog|the\s+cat)\b")
+                    r"the\s+other\s+(?:kid|boy|girl)|classmate|neighbou?r'?s?|my\s+friend\b|(?:our|my|the|his|her)\s+(?:dog|cat|puppy|kitten|pup|kitty|bunny|rabbit|hamster|guinea\s+pig|bird|parrot|fish|pet|horse|pony))\b")
 _PARENT_START = _rx(r"^\s*(?:(?:lol|omg|ugh|honestly|ok|so)\s*,?\s*)?(?:i|im|i'm|i\s+am|i\s+was|i've|ive|i\s+almost|i\s+nearly|i'll|ill|me|my\s+(?:head|back|phone)|idk|idek|can'?t\s+sleep|cannot\s+sleep|couldn'?t\s+sleep)\b")
 _CHILD_REF = _rx(r"\b(?:he|him|his|he's|hes|sam|sammy|son|kid|child|baby|boy|little\s+guy|lil\s+guy)\b")
 REPORTER = _rx(r"\b(?:the\s+|his\s+)?(teacher|aide|para|school\s+nurse|nurse|school|therapist|ot|pt|bus\s+driver|grandma|grandpa|"
                r"nana|papa|dad|daddy|babysitter|sitter|daycare|camp|coach)\s+(?:said|says|told\s+me|reported|called|"
                r"texted|emailed|mentioned|thinks|saw|noticed|wrote)\b")
-FIGURE = _rx(r"\b(?:gonna\s+have\s+a\s+seizure|about\s+to\s+have\s+a\s+seizure|giving\s+me\s+a\s+seizure|"
+FIGURE = _rx(r"\b(?:fak(?:ed|ing|es?)\s+(?:a\s+|another\s+)?(?:seizures?|sz)|pretend(?:ed|ing|s)?\s+(?:to\s+)?(?:have\s+|be\s+having\s+|he\s+(?:had|was\s+having)\s+)?(?:a\s+)?(?:seizures?|sz)|(?:acting|acted|play(?:ing|ed)?)\s+(?:out\s+)?(?:a\s+)?seizures?|(?:a|his)\s+fake\s+seizure|gonna\s+have\s+a\s+seizure|about\s+to\s+have\s+a\s+seizure|giving\s+me\s+a\s+seizure|"
              r"(?:my|the)\s+(?:phone|laptop|car|wifi|internet|plan|plans)\s+(?:died|fell|crashed)|fell\s+for\s+it|"
              r"fell\s+apart|falling\s+apart|dropped\s+the\s+ball|sick\s+of|sick\s+and\s+tired|fit\s+in|fits?\s+(?:him|well|perfectly)|"
              r"food\s+for\s+thought|sleep\s+on\s+it|"
@@ -436,7 +436,7 @@ DURING_IT = _rx(r"\b(?:when|as|while|right\s+as)\s+it\s+(?:started|began|hit|hap
 META = _rx(r"^\s*(?:ok\s+|so\s+|hi\s+|hey\s+)?(?:catching\s+up(?:\s+on)?|writing\s+(?:\w+\s+){0,3}down|forgot\s+to\s+(?:log|tell\s+you|text|write)|"
            r"(?:just\s+)?logging|quick\s+update|for\s+the\s+record|sorry\s+this\s+is\s+(?:a\s+lot|long))\b")
 # A state after a seizure, said about it: "he's been groggy but himself", "konked out on the couch now"
-POSTICTAL = _rx(r"\b(?:groggy|sleepy|tired|wiped(?:\s+out)?|exhausted|out\s+of\s+it|dazed|zonked|konked\s+out|conked\s+out|"
+POSTICTAL = _rx(r"\b(?:(?:won'?t|wont|can'?t|not|isn'?t)\s+(?:wake|waking|respond(?:ing)?)|groggy|sleepy|tired|wiped(?:\s+out)?|exhausted|out\s+of\s+it|dazed|zonked|konked\s+out|conked\s+out|"
                 r"back\s+to\s+(?:himself|normal|his\s+old\s+self)|himself\s+again|bounced\s+(?:right\s+)?back)\b")
 # A vague number of falls: "falling over all day, lost count"
 VAGUE_MANY = _rx(r"\b(?:lost\s+count|all\s+day|over\s+and\s+over|kept\s+(?:falling|tripping)|constantly|a\s+million\s+times|"
@@ -444,3 +444,51 @@ VAGUE_MANY = _rx(r"\b(?:lost\s+count|all\s+day|over\s+and\s+over|kept\s+(?:falli
 
 # A correction that says it was someone else: "the fall was Nora not Sam", "that wasn't him"
 NOT_HIM = _rx(r"^\W*not\s+(?:sam|him|sammy)\W*$|\b(?:was|it'?s)\s+(?:\w+\s+){1,2}not\s+(?:sam|him|sammy)\b|\b(?:wasn'?t|was\s+not)\s+(?:sam|him|sammy)\b")
+
+
+# ---- who had it: a first name in the subject slot that is not Sam
+_LEAD = (r"^\W*(?:(?:today|tonight|yesterday|earlier|this\s+(?:morning|afternoon|evening)|last\s+night|"
+         r"at\s+(?:school|daycare|camp|the\s+park)|so|ok|okay|ugh|omg|lol|also|and|then|but|update|fyi|well|btw)\W*\s+){0,3}")
+_SUBJ_SEIZURE = re.compile(_LEAD + r"(?:(?:the|our|my|a|an)\s+)?(?P<w>[a-z][a-z'\u2019]*?)(?:'s|\u2019s)?\s+"
+                           r"(?:just\s+|also\s+|then\s+|finally\s+|has\s+been\s+|had\s+|been\s+)?"
+                           r"(?:had|has|is\s+having|was\s+having|having)\s+(?:[a-z0-9]+\s+){0,3}?"
+                           r"(?:seizures?|sz|szs|fits?|convulsions?|absences?|episodes?)\b", re.I)
+SAM_WORDS = {"sam", "sammy", "sammie", "samuel", "sams", "he", "hes", "he's", "him", "kiddo", "buddy", "bud", "bub",
+             "bubba", "son", "boy", "kid", "guy", "man", "child", "little"}
+_NOT_NAMES = {"i", "im", "i'm", "we", "you", "it", "who", "that", "this", "which", "there", "what", "both", "all", "each",
+              "one", "never", "still", "already", "finally", "just", "also", "then", "today", "tonight", "yesterday",
+              "sz", "seizure", "another", "big", "small", "short", "long", "rough", "bad", "mild", "bigger", "first",
+              "second", "third", "last", "no", "nobody", "only", "he'd", "hed", "they've", "def", "definitely", "may",
+              "might", "could", "would", "should", "didnt", "didn't", "never", "not", "and", "but", "so", "or", "ok",
+              "okay", "ugh", "omg", "lol", "update", "fyi", "well", "btw", "had", "has", "have", "having", "was", "is",
+              "were", "also", "again", "earlier", "later", "tonight", "morning", "night", "afternoon", "evening",
+              "school", "then", "when", "while", "after", "before", "since", "until", "because", "bc", "if", "said",
+              "says", "think", "thought", "maybe", "probably", "yeah", "yes", "no", "wait", "actually", "honestly"}
+_SAM_SUBJ = re.compile(_LEAD + r"(?:sam|sammy|sammie|he|hes|he'?s|kiddo|buddy|bubba|my\s+son|my\s+boy|the\s+kid|my\s+kid|"
+                       r"my\s+(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)[\s-]*(?:year|yr)s?[\s-]*old|"
+                       r"my\s+\d{1,2}\s*yo|my\s+little\s+one|my\s+baby\s+boy|"
+                       r"little\s+(?:man|guy)|lil\s+guy|poor\s+(?:guy|kid|baby))\b", re.I)
+
+
+def unknown_subject(text: str) -> str | None:
+    """'Emma had a seizure': a name that is not Sam's had it. Returns the word, or None."""
+    m = _SUBJ_SEIZURE.search(text or "")
+    if not m:
+        return None
+    w = m.group("w").lower().replace("\u2019", "'")
+    w = re.sub(r"'s$", "", w)
+    if w in SAM_WORDS or w in _NOT_NAMES:
+        return None
+    return w
+
+
+_SAM_HAD = re.compile(r"\s+(?:just\s+|also\s+|then\s+|finally\s+|did\s+|has\s+been\s+|had\s+|been\s+)?"
+                      r"(?:had|has|is\s+having|was\s+having|having)\s+(?:[a-z0-9]+\s+){0,3}?"
+                      r"(?:seizures?|sz|szs|fits?|convulsions?|absences?|episodes?)\b", re.I)
+
+
+def sam_subject(text: str) -> bool:
+    """'Sam had a seizure', 'my 7 year old had 2 seizures': the child is the one who had it.
+    Not 'sam watched a show where a kid had a seizure'."""
+    m = _SAM_SUBJ.search(text or "")
+    return bool(m and _SAM_HAD.match(text, m.end()))

@@ -1,13 +1,19 @@
 # Florence progress
 
-As of Fri Dec 18, 2026, 4:15 pm. I started at 1:06 pm, so about 3 hours 10 minutes of the 6-hour budget are spent.
+As of Fri Dec 18, 2026, 4:40 pm. I started at 1:06 pm, so 3 hours 34 minutes of the 6-hour budget are spent.
+
+## Version 1 is pushed and a fresh clone passes 213 tests
+
+- Commit `d735c2f` is on `main` at github.com/dyin08/Disability-App. It holds 72 files. `.env` is not among them.
+- I cloned it fresh. All 213 tests pass with the model loaded, and the 52 tuned cases score 52 of 52.
+- That clone test reused an isolated venv built from the same pinned `requirements.txt`. A full install from the clone is in the next plan.
 
 ## The build works end to end
 
 - Dana texts in the Chat tab. Florence files each text, reads it back with a Fix button, and asks at most one question at a time.
 - The Log tab lists every entry with the words it came from. The Visit tab builds the one-pager, and every line opens its source clause.
 - Everything runs on the laptop with no outside calls. A trained MiniLM reader (22 MB, int8 ONNX) labels clauses. Code owns every number, date and dose.
-- 213 tests pass with the model and with rules only, also in an isolated venv holding only the 72 files of the would-be commit. The output is saved in `evals/runs/`.
+- The 6-week replay still prints 9 seizures before the dose change and 4 after. A test asserts it.
 
 ## Accuracy on blind sets is still the weak spot
 
@@ -23,6 +29,20 @@ Each blind set was written by a fresh agent that never saw the code, then scored
 
 Cases fully right stay low because one wrong field fails a case. After the fixes the sets score 37, 36, 37, 38 and 18 of 40, but those numbers are no longer blind.
 
+## 3 reviews found 11 classes that break a promise
+
+After the push, three review agents checked the plan and attacked the build. None of these is fixed yet. The full table is in [NEXT.md](NEXT.md).
+
+| Text | What happens today |
+|---|---|
+| `he just had a seizure` | Nothing is saved |
+| `called 911 he wont stop seizing` | The 911 reply is right, but no seizure is saved |
+| `Emma had a seizure at school today` | Counted as Sam's seizure |
+| `sam had a seizure`, sent twice | 2 seizures counted |
+| `no seizures today`, then `actually one at 4` | Her seizure is lost |
+
+Two README claims are false today: that a seizure needs Sam as its subject, and that replies stay within 160 characters. The README also says `python3 -m venv`, but the pinned packages need Python 3.12.
+
 ## The last fix pass: 4 invented fields and 1 counted miss gone
 
 - **Set 5's counted miss.** Voice typing wrote "Sam had a seizure" for "saw a kid have a seizure". She then texted "not Sam." A bare "not Sam" now removes the seizure named just before it, and "saw a kid" marks someone else.
@@ -31,31 +51,23 @@ Cases fully right stay low because one wrong field fails a case. After the fixes
 - **Household names.** Each family has a household list, Nora in the demo. "nora threw up" is a note, never Sam's.
 - **From sets 2 to 4:** dictated punctuation, per-drug dose entries, "after" states joined to the seizure, ER details joined to the seizure, typo forms such as "b4 school" and "kepra".
 
-## The first review (florence-plan-review.md)
+## The two reviews
 
-- **Taken:** most of its 16 issues, including the agreement rule for seizures, one open question at a time, scoped zeros, corrections with history, and quoting her words on every line.
-- **Not taken:** deferring the trained model and deferring offline, because you chose both.
-- **Cut:** possible-repeat detection. It is listed as a failure mode.
+- **First review (16 issues).** Most are taken: the agreement rule for seizures, one open question at a time, scoped zeros, corrections with history, her words on every line. Not taken: deferring the trained model and deferring offline, since both are core to the design. Cut: possible-repeat detection.
+- **Second review (12 points).** All 12 are now done. Point 12, verify from a clean checkout, closed with the fresh clone above.
 
-## The second review: 11 of 12 points are done
+## What is next
 
-| Point | Status |
-|---|---|
-| 1. Define the offline promise | Done, in the README |
-| 2. Missing model must not hide | Done: header pill, a stderr line, a failing contract test |
-| 3. Corrections inside one burst | Done, with a test; both texts are cited |
-| 4. Freeze the model contract | Done: label order test |
-| 5. Model artifact milestones | Done: atomic publish, 100% int8 vs fp32 agreement, CPU load test |
-| 6. No DB lock during inference | Done, with a test and restart tests |
-| 7. Isolated environment | Done. It caught tokenizers 1.0 silently dropping the model; requirements are pinned |
-| 8. Text cleaning and the 4,000 cap | Done: over-long text is refused, never cut |
-| 9. Visibility policy | Done: notes about others, history and hypotheticals stay off the Visit page |
-| 10. Eval independence, saved output | Done: 5 blind sets scored once, pytest output saved |
-| 11. Single worker | Done: a file lock refuses a second worker |
-| 12. Verify from a clean checkout | Partly. Verified from a copy of the would-be commit. A real clone needs the pushed repo |
+The plan is in [NEXT.md](NEXT.md), version 3. It ends at 7:00 pm.
 
-## What is left
+1. Fix "he just had a seizure" and the README claims, then push.
+2. Fix classes 2 to 11 in order, with a hard stop at 6:02 pm, then push.
+3. One test file that asserts 4 promises on about 430 texts.
+4. A browser pass at phone width.
+5. The close: write-up to one page, a fresh clone with a full install, the final push.
 
-1. You push to the private GitHub repo and invite @michelleweon and @RyanZWhalen. I ran `git init` but made no commit.
-2. After the push, clone it fresh and run the README's commands once.
-3. `.env` is unused and gitignored. It can be deleted with your OK.
+Still open outside the plan:
+
+- Invite @michelleweon and @RyanZWhalen under Settings → Collaborators.
+- `.env` is unused and gitignored. It can be deleted.
+- This file and NEXT.md changed after the push, so they need a second push.

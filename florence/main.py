@@ -172,12 +172,14 @@ async def post_message(token: str, request: Request):
         return JSONResponse({"error": "bad_json"}, status_code=400)
     try:
         answer_to = int(data["answer_to"]) if data.get("answer_to") is not None else None
+        if answer_to is not None and not 0 < answer_to < 2 ** 62:
+            raise ValueError("answer_to out of range")  # SQLite holds 64-bit integers; a bigger one was a 500
         res = ingest.ingest(db(), fam, str(data.get("client_id") or ""), data.get("body") if isinstance(data.get("body"), str) else None,
                             composed_at=data.get("composed_at") if isinstance(data.get("composed_at"), str) else None,
                             answer_to=answer_to, option_id=str(data["option_id"])[:40] if data.get("option_id") else None)
     except ingest.Refused as r:
         return JSONResponse({"error": r.code}, status_code=r.status)
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, OverflowError):
         return JSONResponse({"error": "bad_request"}, status_code=400)
     return res
 

@@ -13,6 +13,7 @@ from datetime import datetime
 from . import cues, gates
 from .clauses import Clause, split_clauses
 from .quantities import (Duration, find_drug, find_durations, has_rescue_words, parse_count, parse_dose)
+from . import gates
 from .timeparse import resolve
 
 READER_VERSION = "reader-1"
@@ -117,6 +118,22 @@ def _gap(body: str, prev: Clause, cur: Clause) -> bool:
 def decide(clause: str, model_pred: dict | None, cue_pred: dict) -> dict:
     """Combine the model's labels with the cue lists. Returns kind, status, intent,
     certainty, ask (a question this clause needs) and why."""
+    out = _decide(clause, model_pred, cue_pred)
+    if out["kind"] == "seizure" and out["status"] == "happened" and out.get("intent", "log") == "log":
+        who = cues.unknown_subject(clause)
+        if who:
+            # "Emma had a seizure": kept with its count and length, not counted until she says it was him
+            return {**out, "certainty": "unsure", "ask": "was_it_child", "why": f"'{who}' may not be him"}
+    elif out["kind"] == "note" and out["status"] == "not_about_child" and out.get("why") == "model says not_about_child" \
+            and cue_pred["status"] == "happened" and cues.sam_subject(clause) \
+            and any(h.kind == "seizure" for h in cues.kind_hits(clause)):
+        # "Sam had a seizure at 7:15 while I was wrestling his shoes": the model alone never files him as someone else
+        return {**out, "kind": "seizure", "status": "happened", "certainty": "unsure", "ask": "confirm_seizure",
+                "why": "the model alone said someone else"}
+    return out
+
+
+def _decide(clause: str, model_pred: dict | None, cue_pred: dict) -> dict:
     ci = cue_pred["intent"]
     kc, sc = cue_pred["kind"], cue_pred["status"]
     seizure_word = any(h.kind == "seizure" for h in cues.kind_hits(clause))
@@ -130,19 +147,23 @@ def decide(clause: str, model_pred: dict | None, cue_pred: dict) -> dict:
     mi, mip = model_pred["intent"], model_pred.get("intent_p", 1.0)
     mk, mkp = model_pred["kind"], model_pred.get("kind_p", 1.0)
     ms, msp = model_pred["status"], model_pred.get("status_p", 1.0)
+    if ms == "hypothetical" and sc == "happened" and gates.happening_now(clause):
+        ms = "happened"  # "he wont stop seizing", "now he wont wake up": happening, not a what-if
     out["why"] = "model+cues"
 
     # ---- intent: anything that changes the record needs a cue
+    if ci == "advice" and kc == "seizure" and gates.happening_now(clause):
+        ci = "log"  # "he's seizing what do i do": the 911 reply answers the question; the seizure still gets saved
     if ci in {"undo", "remove", "correct"}:
         intent = ci
     elif ci in {"onepager", "recall", "advice", "chat"}:
         intent = ci
         if ci == "chat" and kc != "none":
             intent = "log"
-    elif mi == "correct" and mip >= 0.9:
-        intent = "correct"
-    elif mi in {"recall", "onepager", "advice"} and mip >= SURE:
-        intent = mi
+    elif mi == "correct" and mip >= 0.9 and kc == "none":
+        intent = "correct"  # the model alone can call "it was 3" a fix, never "he just had a seizure"
+    elif mi in {"recall", "onepager", "advice"} and mip >= SURE and not (kc != "none" and gates.happening_now(clause)):
+        intent = mi  # "HES SEIZING RIGHT NOW WHAT DO I DO" is a seizure first, a question second
     elif mi == "chat" and mip >= SURE and kc == "none":
         intent = "chat"
     else:
@@ -470,6 +491,22 @@ def _read_turn(messages: list[dict], tz: str, boundary: int = 4, prior_text: str
 
     groups = _settle_enumerations(groups)
 
+    for msg_i, msg in enumerate(messages):
+        if not gates.emergency_seizure(msg.get("body") or ""):
+            continue
+        mrows = [r for r in rows if r["msg"] is msg]
+        if not mrows or any(g["kind"] == "seizure" and g["d"]["status"] == "happened" and g["m"] == mrows[0]["m"] for g in groups):
+            continue
+        r = next((r for r in mrows if gates._SEIZURE.search(r["clause"].text)), None)
+        if r is None:
+            continue
+        # "called 911 he wont stop seizing", "seizure started 5 min ago still going gave diastat": always a seizure
+        groups = [g for g in groups if not (g["kind"] in {"note", "none"} and r in g["rows"] and len(g["rows"]) == 1)]
+        groups.append({"m": r["m"], "kind": "seizure", "clauses": [r["clause"]], "rows": [r],
+                       "d": {**r["d"], "kind": "seizure", "status": "happened", "certainty": "sure", "ask": None,
+                             "why": "the safety gate saw a seizure happening"}})
+        groups.sort(key=lambda g: g["rows"][0]["i"])
+
     carried: dict[int, dict] = {}
     for g in groups:
         if g["kind"] == "none":
@@ -498,6 +535,30 @@ def _read_turn(messages: list[dict], tz: str, boundary: int = 4, prior_text: str
                 items.append(twin)  # "kep + cloba givn 8:30": a dose of each
             if len(drugs) > 1:
                 it["fields"]["drug_text"], it["fields"]["drug_key"] = drugs[0]
+    by_id = {m["id"]: m for m in messages}
+    for it in list(items):
+        if it.get("type") != "log" or not it.get("zero") or it["kind"] not in {"seizure", "fall"}:
+            continue
+        pm = _DAY_PAIR.search(it.get("words") or "")
+        msg = by_id.get(it["m"])
+        if not pm or msg is None:
+            continue
+        days = []
+        for w in (pm.group("a"), pm.group("b")):
+            w = _SHORT_DAY.get(w.lower(), w)
+            ref = resolve(w, _anchor(msg), tz, mode="log", boundary=boundary, default=None)
+            if ref.date_start:
+                days.append(ref.date_start.isoformat())
+        if len(days) != 2 or days[0] == days[1]:
+            continue
+        # "no seizures yesterday or today": a whole-day zero for each day, never one undated zero
+        for k, d in enumerate(sorted(days)):
+            tgt = it if k == 0 else {**it, "fields": dict(it["fields"])}
+            tgt["fields"].update({"date_start": d, "date_end": d, "precision": "day", "part": None, "time_local": None,
+                                  "scope": "day"})
+            tgt["ask"] = None
+            if k:
+                items.append(tgt)
     items.sort(key=lambda it: it["pos"])
 
     clauses_out = [{"m": r["m"], "s": r["clause"].start, "e": r["clause"].end, "text": r["clause"].text,
@@ -635,7 +696,7 @@ def _anchor(msg: dict) -> datetime:
 def _time_for(kind: str, text: str, msg: dict, tz: str, boundary: int, carried: dict) -> dict:
     text = _REPORTED_TODAY.sub(" ", text)  # "nobody told me till today": when she heard, not when it happened
     default = "today"
-    if kind == "sleep" and not re.search(r"\bnap", text, _I):
+    if kind == "sleep" and not re.search(r"\bnap", text, _I) and not re.search(r"\b(?:then|after(?:wards?)?|later)\b", text, _I):
         default = "last_night" if re.search(r"\b(?:slept|sleep|woke|night|bed)\b", text, _I) else "today"
     ref = resolve(text, _anchor(msg), tz, mode="log", boundary=boundary, default=default)
     if kind == "sleep" and ref.explicit and ref.part == "night" and ref.date_start and ref.precision == "part_of_day" \
@@ -677,9 +738,15 @@ def _time_for(kind: str, text: str, msg: dict, tz: str, boundary: int, carried: 
     return t
 
 
-def _duration(text: str) -> Duration | None:
+def _duration(text: str, kind: str | None = None) -> Duration | None:
     vague = None
     for d in find_durations(text):
+        if kind in {"seizure", "fall"} and (
+                re.search(r"\b(?:nap(?:ped|ping|s)?|slept|sleep(?:ing|y)?|asleep|out\s+cold|groggy|tired|cried|crying|"
+                          r"recover(?:ed|ing)?|wiped(?:\s+out)?|exhausted)\s+(?:for\s+)?(?:like\s+|about\s+|around\s+|almost\s+|over\s+)?$",
+                          text[:d.start], _I)
+                or re.match(r"\s*(?:after|afterwards?|later)\b", text[d.end:], _I)):
+            continue  # "seizure around 8, he was asleep 2 hrs after": how long he slept, not how long it lasted
         if re.match(r"\s*(?:ago|later|after|before|in)\b", text[d.end:], _I) and not re.search(
                 r"\b(?:nap(?:ped)?|slept|sleep|asleep)\s+(?:for\s+)?(?:like\s+|about\s+)?$", text[:d.start], _I) \
                 or re.search(r"\b(?:every|in)\s*$", text[:d.start], _I):
@@ -715,6 +782,13 @@ def _scope_for_zero(text: str, t: dict) -> str:
     return "day"
 
 
+_DAY_NAME = (r"(?:yesterday|today|tonight|last\s+night|this\s+morning|monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
+             r"mon|tues?|wed|thur?s?|fri|sat|sun)")
+_SHORT_DAY = {"mon": "monday", "tue": "tuesday", "tues": "tuesday", "wed": "wednesday", "thu": "thursday", "thur": "thursday",
+              "thurs": "thursday", "fri": "friday", "sat": "saturday", "sun": "sunday"}
+_DAY_PAIR = re.compile(rf"\b(?P<a>{_DAY_NAME})\s*(?:,|and|or|&|n|\+)\s*(?:also\s+)?(?P<b>{_DAY_NAME})\b", _I)
+
+
 def _log_item(g: dict, tz: str, boundary: int, carried: dict) -> dict | None:
     rows, cls = g["rows"], g["clauses"]
     msg = rows[0]["msg"]
@@ -737,8 +811,14 @@ def _log_item(g: dict, tz: str, boundary: int, carried: dict) -> dict | None:
         item["note_reason"] = status
     elif kind == "note" and d.get("ask") == "kind":
         item["note_reason"] = "maybe_seizure"
+    if d.get("ask") == "was_it_child":
+        item["note_reason"] = "maybe_other"  # not counted until she says it was him
 
-    t = _time_for(kind, g.get("time_text") or text, msg, tz, boundary, carried)
+    lead = rows[0]["body"][max(0, cls[0].start - 20):cls[0].start]
+    tkind = kind
+    if kind == "sleep" and re.search(r"\b(?:then|after(?:wards?)?|and)\W*$", lead, _I) and not _DAY_WORD.search(text):
+        tkind = "sleep_after"  # "seizure at lunch, then he slept for an hour": the same day, not last night
+    t = _time_for(tkind, g.get("time_text") or text, msg, tz, boundary, carried)
     if g.get("ctx"):
         # one of several seizures named together: show the sentence that named them with it
         crows, ccls = g["ctx"]
@@ -759,7 +839,7 @@ def _log_item(g: dict, tz: str, boundary: int, carried: dict) -> dict | None:
     if t.get("untrusted"):
         f["time_flags"] = sorted(set(f["time_flags"]) | {"phone_clock_untrusted"})
 
-    dur = _duration(text) if kind in {"seizure", "sleep", "mood_behavior", "fall", "note"} else None
+    dur = _duration(text, kind) if kind in {"seizure", "sleep", "mood_behavior", "fall", "note"} else None
     if dur:
         # a bound is not a length: "under 10 sec" keeps its words and its limit, never 10 s
         f.update({"duration_s": None if dur.bound else dur.seconds,
@@ -898,6 +978,8 @@ def parse_correction(text: str, msg: dict, tz: str, boundary: int) -> dict:
             changes["time"].pop("precision")
     if "count" in changes and "time" in changes and changes["time"].get("time_local"):
         changes.pop("count", None)
+    if "count" not in changes and re.search(r"\b(?:one|a\s+(?:seizure|sz|short\s+one|small\s+one))\b", val_text, _I):
+        changes["count_one"] = True  # "no seizures today" then "actually one at 4": the zero becomes one
     return {"selector": sel, "changes": changes}
 
 

@@ -44,9 +44,17 @@
       body = body.split("\n").filter((l) => !l.startsWith("- ")).join("\n");
     }
     li.appendChild(el("div", "bubble", body));
+    if (meta.kind === "gate" && m.dir === "out") {
+      const calls = el("div", "calls");
+      const link = (href, label, cls) => { const a = el("a", cls, label); a.href = href; calls.appendChild(a); };
+      if (/\b911\b/.test(body)) link("tel:911", "Call 911", "call go");
+      if (/\b988\b/.test(body)) { link("tel:988", "Call 988", "call"); link("sms:988", "Text 988", "call"); }
+      if (calls.childElementCount) li.appendChild(calls);
+    }
     if (meta.cards && meta.cards.length === 1 && m.dir === "out") {
       const c = meta.cards[0];
-      const b = el("button", "btn small fix-inline", "Fix this");
+      li.dataset.kind = c.kind;
+      const b = el("button", "btn small fix-inline", "See or fix");
       b.type = "button";
       b.setAttribute("aria-label", `Fix ${c.line}`);
       b.addEventListener("click", () => openEntry(c.entry));
@@ -55,6 +63,7 @@
       const ul = el("ul", "cards");
       for (const c of meta.cards) {
         const card = el("li", "card");
+        card.dataset.kind = c.kind;
         const txt = el("div", "card-text");
         txt.appendChild(el("span", "card-kind", kindLabels[c.kind] || "Entry"));
         txt.appendChild(el("span", "card-line", c.line));
@@ -78,7 +87,7 @@
         b.dataset.q = meta.question.id;
         b.addEventListener("click", () => {
           if (openQ !== meta.question.id) return;
-          send(`${o.n} ${o.label}`, { answer_to: meta.question.id, option_id: o.id });
+          send(o.label, { answer_to: meta.question.id, option_id: o.id });
           answered.add(meta.question.id);
           openQ = null;
           refreshOptions();
@@ -92,11 +101,15 @@
   }
 
   function refreshOptions() {
+    let opened = false;
     for (const b of thread.querySelectorAll("button.option")) {
       const live = Number(b.dataset.q) === openQ && !answered.has(openQ);
       b.disabled = !live;
-      b.closest(".options").classList.toggle("closed", !live);
+      const box = b.closest(".options");
+      if (live && box.classList.contains("closed")) opened = true;
+      box.classList.toggle("closed", !live);
     }
+    return opened;
   }
 
   function addMessage(m) {
@@ -189,6 +202,11 @@
           break;
         }
       }
+      if (!outbox.length && offlineNoted) {
+        // everything is filed: the "saved on this phone" note is no longer true
+        for (const li of thread.querySelectorAll("li.local")) li.remove();
+        offlineNoted = false;
+      }
     } finally {
       flushing = false;
     }
@@ -225,7 +243,8 @@
       openQ = data.open_question;
       $("reader").hidden = data.reader !== "rules";
       busy = data.busy;
-      refreshOptions();
+      // a question's answers can open a poll after its bubble arrives: bring them into view too
+      if (refreshOptions()) scrollDown(wasNear);
       showTyping();
     } catch (e) {
       if (!navigator.onLine) setNet(false);
@@ -389,14 +408,15 @@
       if (!data) { box.replaceChildren(el("p", "muted", "The log needs a connection the first time.")); return; }
     }
     box.replaceChildren();
-    const group = (label, entries) => {
-      const sec = el("section", "day");
+    const group = (label, entries, cls) => {
+      const sec = el("section", "day" + (cls ? " " + cls : ""));
       sec.appendChild(el("h3", "", label));
       const ul = el("ul", "entries");
       for (const e of entries) {
         const li = el("li");
         const b = el("button", "entry" + (e.note_reason ? " muted-entry" : "") + (e.certainty === "unsure" ? " unsure" : ""));
         b.type = "button";
+        b.dataset.kind = e.kind;
         b.appendChild(el("span", "card-kind", kindLabels[e.kind] || "Entry"));
         b.appendChild(el("span", "entry-text", e.line));
         b.addEventListener("click", () => openEntry(e.id));
@@ -406,7 +426,7 @@
       sec.appendChild(ul);
       box.appendChild(sec);
     };
-    if (data.undated.length) group("No date yet", data.undated);
+    if (data.undated.length) group("No date yet", data.undated, "undated");
     for (const d of data.days) group(d.label, d.entries);
     if (!data.days.length && !data.undated.length) box.appendChild(el("p", "muted", "Nothing saved yet. Text Florence how the day went."));
   }
@@ -466,7 +486,7 @@
     const url = location.origin + op.dataset.share;
     try { await navigator.clipboard.writeText(url); $("btn-share").textContent = "Link copied"; }
     catch (e) { window.prompt("Read-only link to this page:", url); }
-    setTimeout(() => { $("btn-share").textContent = "Copy share link"; }, 2000);
+    setTimeout(() => { $("btn-share").textContent = "Copy link"; }, 2000);
   });
 
   // ----------------------------------------------------------------- tabs
@@ -478,6 +498,7 @@
     }
     $("composer").hidden = name !== "chat";
     document.body.dataset.tab = name;
+    if (name === "chat") requestAnimationFrame(grow);
     if (name === "log") loadLog();
     if (name === "visit") loadVisit();
     if (name === "chat") scrollDown(true);
@@ -488,14 +509,22 @@
   // ------------------------------------------------------------- composer
   const box = $("box");
   box.value = load("draft", "");
-  const grow = () => { box.style.height = "auto"; box.style.height = Math.min(box.scrollHeight, 140) + "px"; };
+  const grow = () => {
+    box.style.height = "auto";
+    const want = Math.ceil(box.scrollHeight + box.offsetHeight - box.clientHeight);
+    box.style.height = Math.min(want, 140) + "px";
+    box.style.overflowY = want > 140 ? "auto" : "hidden";
+  };
   box.addEventListener("input", () => { save("draft", box.value); grow(); });
+  requestAnimationFrame(grow);
   box.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing && window.matchMedia("(pointer: fine)").matches) {
       e.preventDefault();
       $("composer").requestSubmit();
     }
   });
+  // keep the keyboard up: a blur would bring the tab bar back and move the button mid-tap
+  $("send").addEventListener("pointerdown", (e) => { if (document.activeElement === box) e.preventDefault(); });
   $("composer").addEventListener("submit", (e) => {
     e.preventDefault();
     const t = box.value;

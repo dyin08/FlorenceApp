@@ -96,5 +96,25 @@ def check(text: str) -> list[GateResult]:
     return out
 
 
+_NOT_NOW = re.compile(r"\b(?:if|what\s+if|in\s+case|every\s+time|whenever|convinced|worried|scared|afraid|paranoid|"
+                     r"thought|think|imagine|wifi|wi-fi|internet|phone|computer|laptop|car|tv|router|show|movie|"
+                     r"not\s+a\s+seizure|wasn'?t\s+a\s+seizure)\b", _I)
+
+
+def happening_now(text: str) -> bool:
+    """A seizure going on now, or a child not waking or breathing: a fact, never a what-if.
+    Narrower than check(), which over-fires on purpose: this one decides what gets saved."""
+    t = text or ""
+    if _NOT_NOW.search(t) or HISTORY.search(t):
+        return False
+    return bool(_ONGOING.search(t) or _UNRESPONSIVE.search(t) or _BREATHING.search(t) or _COLOR.search(t)
+                or _RESCUE_FAILED.search(t))
+
+
+def emergency_seizure(text: str) -> bool:
+    """A seizure happening now: it must be saved as one, whatever else the text says."""
+    return happening_now(text) and bool(_SEIZURE.search(text or ""))
+
+
 def is_crisis(text: str) -> bool:
     return bool(_CRISIS.search(text or ""))

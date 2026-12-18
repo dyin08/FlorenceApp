@@ -60,6 +60,9 @@ CASES = [
     # "that was nora not sam" takes the entry off his log
     (["he fell down the stairs this morning", "wait no that was nora not sam"], []),
     # classes the fifth blind set found, phrased apart from it
+    # "just" is not a correction: the model alone never turns a new event into a fix
+    (["he just had a seizure"], [("seizure", 0, None, 1)]),
+    (["sam just fell off the couch"], [("fall", 0, None, 1)]),
     # when she was told is not when it happened
     (["his grandma called me this morning, he had a seizure at her house yesterday"], [("seizure", -1, None, 1)]),
     # "then one at home" after a count is one more, not one of them
@@ -104,3 +107,118 @@ def test_counted_and_compound_lengths():
     assert [d.seconds for d in find_durations("I counted to about 45")] == [45]
     assert [d.seconds for d in find_durations("it lasted 1 min 20 sec")] == [80]
     assert [(d.seconds, d.bound) for d in find_durations("shorter than 10 sec")] == [(10, "max")]
+
+
+@pytest.mark.parametrize("text", ["called 911 he wont stop seizing", "HES SEIZING RIGHT NOW WHAT DO I DO",
+                                  "seizure started 5 min ago still going gave diastat",
+                                  "he had a seizure and now he wont wake up"])
+def test_emergency_saves_the_seizure(chat, text):
+    replies = chat.say(text, minutes=0)
+    assert "911" in replies[0]
+    counted = [e for e in chat.entries("seizure") if e["count_min"] == 1 and e["certainty"] == "sure"]
+    assert len(counted) == 1
+    assert not any("medical advice" in r or "add it to your questions" in r for r in replies)
+    assert not any("what-if" in r for r in replies)
+
+
+@pytest.mark.parametrize("text", ["every time he goes quiet i'm convinced he's seizing",
+                                  "what do I do if he has a seizure longer than 5 min in the car? call 911 first?",
+                                  "our wifi keeps having seizures tonight"])
+def test_emergency_words_without_an_event_save_no_seizure(chat, text):
+    chat.say(text, minutes=0)
+    assert not [e for e in chat.entries("seizure") if e["count_min"]]
+
+
+@pytest.mark.parametrize("text", ["Emma had a seizure at school today", "emma had 2 seizures today, about a minute each",
+                                  "She had a seizure at school", "at school today emma had a seizure"])
+def test_unknown_name_is_kept_not_counted_and_asked(chat, text):
+    replies = chat.say(text, minutes=0)
+    assert not [e for e in chat.entries("seizure") if not e.get("note_reason")]
+    assert any("was this sam?" in r for r in replies)
+
+
+@pytest.mark.parametrize("answer,counted", [("yes", 2), ("no", 0)])
+def test_was_this_sam_answer_keeps_count_and_length(chat, answer, counted):
+    chat.say("emma had 2 seizures today, about a minute each", minutes=0)
+    chat.say(answer)
+    es = [e for e in chat.entries("seizure") if not e.get("note_reason")]
+    assert sum(e["count_min"] for e in es) == counted
+    if counted:
+        assert es[0]["duration_s"] == 60
+
+
+@pytest.mark.parametrize("text", ["Bubba had 2 seizures this morning", "he had a seizure at lunch",
+                                  "Nurse had to give valtoco, seizure lasted 4 min"])
+def test_words_for_him_still_count(chat, text):
+    chat.say(text, minutes=0)
+    assert [e for e in chat.entries("seizure") if e["count_min"] and not e.get("note_reason")]
+
+
+@pytest.mark.parametrize("answer,left", [("1", 1), ("2", 2)])
+def test_same_text_twice_asks_same_or_another(chat, answer, left):
+    chat.say("sam had a seizure")
+    chat.say("sam had a seizure")
+    assert len([e for e in chat.entries("seizure") if e["certainty"] == "sure"]) == 1
+    assert chat.open_q()["kind"] == "repeat"
+    chat.say(answer)
+    assert len([e for e in chat.entries("seizure") if e["certainty"] == "sure"]) == left
+    assert len(chat.entries("seizure")) == left
+
+
+@pytest.mark.parametrize("fix", ["actually one at 4", "actually he had one at 4"])
+def test_correcting_a_zero_to_one_keeps_the_seizure(chat, fix):
+    chat.say("no seizures today")
+    chat.say(fix)
+    es = chat.entries("seizure")
+    assert [(e["count_min"], e["time_local"]) for e in es] == [(1, "16:00")]
+
+
+@pytest.mark.parametrize("text,days", [("no seizures yesterday or today", ["2026-12-16", "2026-12-17"]),
+                                       ("no seizures yesterday and today", ["2026-12-16", "2026-12-17"]),
+                                       ("no seizures monday and tuesday", ["2026-12-14", "2026-12-15"]),
+                                       ("no falls sat or sun", ["2026-12-12", "2026-12-13"])])
+def test_two_day_zero_is_a_zero_for_each_day(chat, text, days):
+    chat.say(text)
+    es = chat.entries()
+    assert sorted(e["date_start"] for e in es) == days
+    assert all(e["count_min"] == 0 and e["scope"] == "day" for e in es)
+
+
+@pytest.mark.parametrize("text", ["he faked a seizure to get out of school lol", "pretended to have a seizure as a joke",
+                                  "our cat biscuit had another seizure this am", "our dog max had a seizure"])
+def test_fake_and_pet_seizures_are_not_counted(chat, text):
+    chat.say(text, minutes=0)
+    assert not [e for e in chat.entries("seizure") if e["count_min"] and not e.get("note_reason")]
+
+
+def test_my_7_year_old_is_asked_not_dropped(chat):
+    replies = chat.say("my 7 year old had 2 seizures today", minutes=0)
+    assert not [e for e in chat.entries() if e.get("note_reason") == "not_about_child"]
+    if any("did sam have one?" in r for r in replies):  # the model doubted it; the cue lists alone count it
+        chat.say("yes")
+    assert sum(e["count_min"] for e in chat.entries("seizure") if e["certainty"] == "sure") == 2
+
+
+@pytest.mark.parametrize("text,dur", [("seizure tonight around 8 he was asleep 2 hrs after", None),
+                                      ("he had a 30 sec seizure and was groggy for 20 min", 30),
+                                      ("seizure at 7:15 this morning, he was still asleep in bed, about 45 sec", 45)])
+def test_sleep_after_is_not_the_seizure_length(chat, text, dur):
+    chat.say(text, minutes=0)
+    assert [e["duration_s"] for e in chat.entries("seizure")] == [dur]
+
+
+@pytest.mark.parametrize("text", ["seizure 2 months ago", "he had a seizure a couple weeks ago"])
+def test_weeks_or_months_ago_has_no_made_up_day(chat, text):
+    chat.say(text, minutes=0)
+    assert [e["date_start"] for e in chat.entries("seizure")] == [None]
+    assert chat.open_q()["kind"] == "day"
+
+
+def test_an_age_is_not_a_clock_time(chat):
+    chat.say("he had his first seizure at 18 months", minutes=0)
+    assert all(e["time_local"] is None for e in chat.entries())
+
+
+def test_sleep_after_a_seizure_is_the_same_day(chat):
+    chat.say("seizure at lunch, about 2 min, then he slept for an hour", minutes=0)
+    assert {e["kind"]: e["date_start"] for e in chat.entries()} == {"seizure": "2026-12-17", "sleep": "2026-12-17"}

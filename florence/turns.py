@@ -5,14 +5,14 @@ from __future__ import annotations
 import re
 from datetime import date, datetime, timedelta
 
-from . import record, reply
+from . import gates, record, reply
 from .db import DB, clock, iso, j, parse_iso, unj
 from .quantities import find_durations, parse_count
 from .reader import parse_answer, read_turn, is_stray_digit
 from .record import Changeset, Conflict
 from .timeparse import effective_day, resolve
 
-YESNO = {"kind", "confirm_seizure", "add_question", "remove_confirm"}
+YESNO = {"kind", "confirm_seizure", "add_question", "remove_confirm", "was_it_child"}
 
 
 class LazyChangeset:
@@ -370,6 +370,8 @@ def _apply_items(ctx: Ctx, reading: dict, msgs) -> None:
             _onepager(ctx, it)
         elif t == "advice":
             words = it["text"]
+            if any(gates.happening_now(m["body"]) for m in msgs):
+                continue  # a seizure going on now: the 911 reply already answered "what do i do"
             if record.open_question(ctx.conn, ctx.fid) is not None:
                 ctx.say(reply.ADVICE + " to add it to his questions, text 'ask the neuro' and the question.")
                 continue
@@ -438,11 +440,32 @@ def _fields_for_create(it: dict) -> dict:
     return f
 
 
+def _norm(s: str | None) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", (s or "").lower()).strip()
+
+
+def _is_repeat(ctx: Ctx, it: dict) -> bool:
+    """The same words sent again within 10 minutes: maybe a double send, maybe a second seizure."""
+    src = (it.get("sources") or [{}])[0].get("m")
+    row = ctx.conn.execute("SELECT body FROM messages WHERE id=?", (src,)).fetchone() if src is not None else None
+    if row is None or not _norm(row["body"]):
+        return False
+    since = iso(ctx.now - timedelta(minutes=10))
+    for r in ctx.conn.execute("SELECT body FROM messages WHERE family_id=? AND direction='in' AND id<? AND received_at>=? "
+                              "AND answer_to IS NULL", (ctx.fid, src, since)):
+        if _norm(r["body"]) == _norm(row["body"]):
+            return True
+    return False
+
+
 def _save_logs(ctx: Ctx, logs: list[dict]):
     conn = ctx.conn
     created: list[tuple[int, dict]] = []
     replaced_zero: list[dict] = []
     for it in logs:
+        if it["kind"] == "seizure" and not it.get("zero") and not it.get("note_reason") \
+                and it.get("certainty", "sure") == "sure" and _is_repeat(ctx, it):
+            it["certainty"], it["ask"] = "unsure", "repeat"  # "sam had a seizure", sent twice
         f = _fields_for_create(it)
         if f["kind"] == "seizure" and f.get("date_start"):
             if f.get("count_min") == 0 and f.get("scope") == "day":
@@ -494,6 +517,19 @@ def _save_logs(ctx: Ctx, logs: list[dict]):
                     [{"id": "y", "label": "yes"}, {"id": "n", "label": "no"}],
                     {"y": {"op": "set", "fields": yes}, "n": {"op": "set", "fields": {"note_reason": None}}, "x": {"op": "nothing"}},
                     entry_id=eid, entry_rev=e["head_rev"])
+        elif ask == "repeat":
+            ctx.ask("repeat", "you sent the same words a few minutes ago. is this the same seizure, or another one?",
+                    [{"id": "same", "label": "the same one"}, {"id": "another", "label": "another one"}],
+                    {"same": {"op": "retract_many", "entries": [[eid, e["head_rev"]]]},
+                     "another": {"op": "set", "fields": {"certainty": "sure"}}, "x": {"op": "nothing"}},
+                    entry_id=eid, entry_rev=e["head_rev"])
+        elif ask == "was_it_child":
+            child = ctx.fam["child_name"].lower()
+            ctx.ask("was_it_child", f"i kept {reply.q(e['words'])} but didn't count it. was this {child}?",
+                    [{"id": "y", "label": "yes"}, {"id": "n", "label": "no"}],
+                    {"y": {"op": "set", "fields": {"note_reason": None, "certainty": "sure"}},
+                     "n": {"op": "set", "fields": {"kind": "note", "note_reason": "not_about_child", "certainty": "sure"}},
+                     "x": {"op": "nothing"}}, entry_id=eid, entry_rev=e["head_rev"])
         elif ask == "confirm_seizure":
             ctx.ask("confirm_seizure", f"i saved {reply.q(e['words'])} as a possible seizure. did {ctx.fam['child_name'].lower()} have one?",
                     [{"id": "y", "label": "yes"}, {"id": "n", "label": "no"}],
@@ -567,6 +603,10 @@ def _changes_for(target: dict, changes: dict) -> dict:
             out.update({"count_min": 1, "count_max": 1})
     if "count" in changes:
         out.update(changes["count"])
+    elif changes.get("count_one") and target.get("count_min") == 0:
+        out.update({"count_min": 1, "count_max": 1, "count_text": None})
+    if target.get("count_min") == 0 and (out.get("count_min") or 0) > 0:
+        out["scope"] = None  # no longer a zero
     if "duration" in changes:
         out.update(changes["duration"])
     if "time" in changes:
