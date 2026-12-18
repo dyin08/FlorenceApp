@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 from . import record
 from .db import parse_iso, unj
-from .quantities import dose_phrase
+from .quantities import dose_phrase, parse_duration
 from .reply import ascii_fold, when_of
 from .timeparse import effective_day
 
@@ -15,7 +15,7 @@ WINDOW_DAYS = 28
 MAX_SIDE = 14
 MIN_SIDE = 7
 MIN_COVERAGE = 0.7
-FIRST_SHEET_SEIZURES = 8
+FIRST_SHEET_SEIZURES = 6
 
 
 def _d(s: str | None) -> date | None:
@@ -130,6 +130,98 @@ def comparison_changes(meds: list[dict]) -> list[dict]:
             and e["precision"] != "undated" and e["date_start"] == e["date_end"] and _is_daily(e)]
 
 
+def _known_seconds(e: dict) -> int | None:
+    """The length she gave, at its low end: "about 6 min" is 360, "over 5 min" is 300, "under 5 min" is none."""
+    if e.get("duration_s") is not None:
+        return e["duration_s"]
+    if e.get("duration_bound") == "min" and e.get("duration_text"):
+        d = parse_duration(e["duration_text"])
+        return d.seconds if d and d.bound == "min" else None
+    return None
+
+
+def long_seizures(es: list[dict]) -> tuple[list[dict], int]:
+    """Seizures she said lasted 5 minutes or more, and how many had no length."""
+    long = [e for e in es if (_known_seconds(e) or 0) >= 300]
+    unknown = sum(1 for e in es if _known_seconds(e) is None and e.get("duration_max_s") is None)
+    return long, unknown
+
+
+def cluster_days(seizures: list[dict], a: date, b: date) -> list[tuple[date, dict]]:
+    """Days in [a, b] with 3 or more seizures by her own count."""
+    out = []
+    for d in dates_between(a, b):
+        t = tally(seizures, d, d)
+        if t["lo"] >= 3:
+            out.append((d, t))
+    return out
+
+
+_PART_BUCKET = {"early_morning": "morning", "morning": "morning", "midday": "afternoon", "afternoon": "afternoon",
+                "evening": "evening", "night": "night"}
+
+
+def time_of_day(es: list[dict]) -> str:
+    """Reports, not seizures, by when she said they happened. Unsaid times stay in their own bucket."""
+    order = ["asleep", "morning", "afternoon", "evening", "night", "not given"]
+    n = dict.fromkeys(order, 0)
+    for e in es:
+        if "asleep" in (e.get("tags") or []):
+            b = "asleep"
+        elif e.get("time_local"):
+            h = int(e["time_local"].split(":")[0])
+            b = "morning" if 5 <= h < 12 else "afternoon" if 12 <= h < 17 else "evening" if 17 <= h < 21 else "night"
+        else:
+            b = _PART_BUCKET.get(e.get("part") or "", "not given")
+        n[b] += 1
+    return ", ".join(f"{k} {v}" for k, v in n.items() if v) or "none reported"
+
+
+# ------------------------------------------------------------------ trend
+
+def _cell_count(t: dict) -> str:
+    """What one day's square says: a number only when the texts gave one."""
+    if t["hi"]:
+        n = str(t["lo"]) if t["lo"] == t["hi"] else f"{t['lo']}-{t['hi']}"
+        return n + ("+" if t["vague"] or t["possible"] else "")
+    if t["vague"]:
+        return "some"
+    if t["possible"]:
+        return "maybe"
+    return ""
+
+
+def trend(seizures: list[dict], states: dict[date, str], days: list[date], record_start: date, today: date) -> dict:
+    """Four rows of seven days, oldest first. A day with no texts stays blank, never zero."""
+    weeks = []
+    for i in range(0, len(days), 7):
+        ds = days[i:i + 7]
+        cells = []
+        for d in ds:
+            t = tally(seizures, d, d)
+            state = "before" if d < record_start else states[d]
+            n = _cell_count(t) if state in {"reported", "conflict"} else ("0" if state == "said_none" else "")
+            word = {"reported": f"{n} seizure{'' if n == '1' else 's'} reported", "said_none": "said no seizures",
+                    "conflict": "conflicting reports", "no_info": "no seizure info", "before": "before the first text"}[state]
+            cells.append({"day": d.day, "n": n, "state": state, "today": d == today,
+                          "label": f"{fmt_day(d, weekday=True)}: {word}"})
+        info = sum(1 for d in ds if states[d] != "no_info")
+        weeks.append({"range": fmt_range(ds[0], ds[-1]), "count": tally_text(tally(seizures, ds[0], ds[-1])), "info_n": info,
+                      "info": f"info on {info} of {len(ds)} days", "cells": cells})
+    return {"weeks": weeks}
+
+
+def last_seizure(seizures: list[dict], today: date) -> dict:
+    sure = [e for e in seizures if e.get("count_min") != 0 and e["precision"] != "undated"
+            and e.get("certainty") != "unsure" and e["date_start"] == e["date_end"]]
+    if not sure:
+        return {"value": "none reported", "es": []}
+    d = max(_d(e["date_start"]) for e in sure)
+    gap = (today - d).days
+    ago = "today" if gap == 0 else "yesterday" if gap == 1 else f"{gap} days ago"
+    return {"value": f"{fmt_day(d, weekday=True)} ({ago})", "es": [e for e in sure if _d(e["date_start"]) == d]}
+
+
 # -------------------------------------------------------------------- build
 
 def build(conn, fam, now: datetime, window_days: int = WINDOW_DAYS) -> dict:
@@ -186,10 +278,31 @@ def build(conn, fam, now: datetime, window_days: int = WINDOW_DAYS) -> dict:
         return {"label": label, "value": f"{len(es)} ({', '.join(fmt_day(d) for d in ds[:3])}{'...' if len(ds) > 3 else ''})",
                 "src": [s for e in es for s in src(e)]}
 
+    last = last_seizure(seizures, today)
+    if longest:
+        longest_value, longest_src = f"\"{longest['text']}\" ({longest['date']})", longest["src"]
+    else:
+        known = [e for e in lengths if _known_seconds(e) is not None]
+        missing = len(lengths) - len(known)
+        if known:
+            top = max(known, key=_known_seconds)
+            longest_value = (f"\"{ascii_fold(top.get('duration_text') or '')}\" ({fmt_day(_d(top['date_start']))}), "
+                             f"{missing} with no length")
+            longest_src = src(top)
+        else:
+            longest_value, longest_src = ("no lengths given" if lengths else "none reported"), []
+    clusters = cluster_days(seizures, start, end)
     glance = [
         {"label": "Seizures reported", "value": tally_text(tot), "src": [s for e in positives for s in src(e)]},
-        {"label": "Longest", "value": f"\"{longest['text']}\" ({longest['date']})" if longest else "not every length was given",
-         "src": longest["src"] if longest else []},
+        {"label": "Last seizure", "value": last["value"], "src": [s for e in last["es"] for s in src(e)]},
+        {"label": "Longest", "value": longest_value, "src": longest_src},
+    ]
+    if clusters:
+        glance.append({"label": "Days with 3 or more",
+                       "value": f"{len(clusters)} (" + ", ".join(fmt_day(d) for d, _ in clusters[:3]) + ("..." if len(clusters) > 3 else "") + ")",
+                       "src": [s for d, _ in clusters for e in positives if _d(e["date_start"]) == d for s in src(e)]})
+    glance += [
+        {"label": "Time of day", "value": time_of_day(lengths), "src": []},
         glance_item("Rescue medicine", rescue),
         glance_item("Injuries", injuries),
         glance_item("911 or ER", er),
@@ -258,7 +371,7 @@ def build(conn, fam, now: datetime, window_days: int = WINDOW_DAYS) -> dict:
             sides.append({"label": f"{n} days {label} ({fmt_range(x0, x1)})", "count": tally_text(tally(seizures, x0, x1)),
                           "info": f"info on {info} of {n} days", "coverage": info / n})
         comp["sides"] = sides
-        comp["note"] = (f"{fmt_day(cd)} is in neither. Days without info are not counted as zero."
+        comp["note"] = (f"{fmt_day(cd)} itself is left out."
                         if all(s["coverage"] >= MIN_COVERAGE for s in sides)
                         else "too many days without seizure info to compare")
         comparisons.append(comp)
@@ -333,6 +446,7 @@ def build(conn, fam, now: datetime, window_days: int = WINDOW_DAYS) -> dict:
         "seizures": seizure_rows[:FIRST_SHEET_SEIZURES], "seizures_more": seizure_rows[FIRST_SHEET_SEIZURES:],
         "corrected": corrected, "other": other, "questions": questions, "undated": undated,
         "totals": tot, "states": {d.isoformat(): s for d, s in states.items()},
+        "trend": trend(seizures, states, days, record_start, today),
     }
 
 

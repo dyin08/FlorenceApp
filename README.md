@@ -6,7 +6,7 @@ It is a phone-first web app with no outside calls. A small model I trained reads
 
 ## Run it in 3 commands
 
-Tested on macOS with Python 3.12. The pinned packages need 3.12 or newer.
+Tested on macOS with Python 3.12. The pinned packages need 3.12 or newer. No `python3.12`? Run `brew install python@3.12`, or `uv venv --python 3.12`.
 
 ```bash
 python3.12 -m venv .venv && source .venv/bin/activate
@@ -21,14 +21,14 @@ To use a real phone on the same Wi-Fi, run `FLORENCE_HOST=0.0.0.0 python -m flor
 Checks:
 
 ```bash
-python -m pytest -q                                    # 289 tests, rules-only and model
+python -m pytest -q                                    # 331 tests, rules-only and model
 python evals/run_eval.py                               # 52 tuned end-to-end cases
 python evals/run_eval.py --file evals/holdout5.jsonl   # the latest blind set (also holdout to holdout4)
 python evals/run_eval.py --file evals/holdout5.jsonl --rules   # the same, without the model
 python -m ml.eval_reader --sets dev test               # reader heads on 140 hand-written clauses
 ```
 
-The first run of each blind set, and the test output, are saved in `evals/runs/`.
+The first run of each blind set, the final run of every set and the final test output are saved in `evals/runs/`.
 
 The model files ship in `florence/model/` (22 MB). To retrain: `pip install -r requirements-train.txt`, then `python -m ml.build_evals`, `python -m ml.generate`, `python -m ml.train --epochs 4` and `python -m ml.export --final`. Export publishes all three files at once, so a running app never reads half a model.
 
@@ -52,13 +52,15 @@ The model files ship in `florence/model/` (22 MB). To retrain: `pip install -r r
 | `hes having a seizure right now its been 6 min` | The 911 reply goes out first. Filing still runs. |
 | `clobazam 10mg` | Asks: changed today, changed earlier, or was always 10mg |
 | Stop the server and send a text | It waits on the phone as "waiting to send" and files on reconnect. |
-| Visit tab | 7 blocks, before and after the dose change. Tap any line to see the clause behind it. |
+| Visit tab | Four weeks of seizure days, where a day with no texts stays blank. Then the last seizure, the longest length she gave, and before and after the dose change. Tap any line to see the clause behind it. |
+| Print on the Visit tab | One letter page. Seizure rows past 6 go to a continuation page. |
 
 ---
 
 ## Write-up
 
 The one-page write-up, with the user flow, the architecture, how I built it and the failure modes, is in [WRITEUP.md](WRITEUP.md).
+The plan, the progress notes and the review plans from the build are in [docs/process](docs/process/).
 
 ## Results in full
 
@@ -74,10 +76,12 @@ Each blind set was scored once, before I read it. "Fully right" means every entr
 
 | Other check | Result |
 |---|---|
-| Unit and API tests | 289 pass, with the model and with rules only |
+| Unit and API tests | 331 pass, with the model and with rules only |
+| Red team, 108 attack texts | 11 bug classes found. All 11 fixed, each with a test |
+| Promise test, 448 texts in both modes | No crash, every quote is her text, every undated entry has a question, every counted seizure has a seizure word. It found 2 crashes, both fixed |
 | Replay of 6 weeks | 9 seizures before the dose change and 4 after, info on 11 and 13 of 14 days, 1 correction, 1 removal, 1 range |
 | 52 tuned cases | 52 fully right in both modes |
-| Blind sets 1 to 5 after their fixes (no longer blind) | 37, 36, 37, 38 and 18 of 40 |
+| Blind sets 1 to 5 after their fixes (no longer blind) | 37, 36, 37, 38 and 19 of 40. No should-not-act case counts a seizure |
 | Reader heads, 100 test clauses | Model 94% kind, 97% status, 97% intent. Cues alone 80%, 86%, 91% |
 | int8 model vs full precision | Same label on 100% of dev and test clauses; 6 ms for 5 clauses on CPU |
 
@@ -98,6 +102,10 @@ Each blind set was scored once, before I read it. "Fully right" means every entr
 | Pronouns across texts ("he had another one") | Linked within a turn and to her texts from the last 30 min | Reply-to threading |
 | Other children by name | Household names (Nora in the demo) are kept as notes. Any other first name before "had a seizure" is kept with its count and length, not counted, and Florence asks "was this Sam?" A name later in the sentence ("he said emma had one") is missed | A setup screen for household names |
 | Unseen phrasing | 11 to 18 of 40 blind cases fully right. In set 5, matched counts were right 28 of 31 times; the misses were extra entries and parts of day | Real opted-in texts for training |
+| Another language | "dos convulsiones" saves 1 seizure, not 2 | Refuse counts outside English |
+| Dose amounts in the readback | "gave keppra 500mg" reads back as "Dose: keppra" | Read the amount back |
+| Appointments | "his appointment is jan 5" is saved as a note on last January 5 and does not set the visit date | Set the visit date by text |
+| An aura before a seizure | "aura before the seizure" can count one more seizure | An aura label in the reader |
 | A day or time she says she doesn't know | "lately", "over the weekend" and "Saturday or Sunday" stay undated, with a day question. "told me tonight" is when she heard, not when it happened. Set 5 caught 4 such fields before the fix | More blind sets |
 
 **On iMessage:** every option already has a number, replies are plain ASCII (67 of 379 test replies run past 160 characters and would need splitting), texts are idempotent on a client id, and a 2.5 s quiet window joins a burst into one turn. Moving to SMS is a transport change, not a redesign.

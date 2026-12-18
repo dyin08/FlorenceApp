@@ -135,7 +135,7 @@ def sw():
 @app.get("/manifest.webmanifest")
 def manifest():
     return JSONResponse({"name": "Florence", "short_name": "Florence", "display": "standalone", "start_url": "/",
-                         "background_color": "#faf7f2", "theme_color": "#2f4a3a"})
+                         "background_color": "#f0f4f8", "theme_color": "#f0f4f8"})
 
 
 # --------------------------------------------------------------------- api

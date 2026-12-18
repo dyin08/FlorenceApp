@@ -176,12 +176,16 @@ class Count:
 _EVENT_NOUN = (r"(?:seizures?|siezures?|sezures?|seizurs?|sz|szs|fits?|falls?|ones?|episodes?|spells?|convulsions?|"
                r"absences?|drops?|times|meltdowns?|tantrums?|wakings?|wake\s*ups?|naps?|doses?|staring\s+spells?)")
 _ADJ = r"(?:(?:really|very|pretty|super|little|short|small|tiny|quick|brief|long|big|bad|mild|minor|major|bigger|smaller|more|full|partial|absence|staring|focal|tonic|clonic|night|nighttime|day|daytime|morning|separate|different|back\s+to\s+back|more)\s+){0,3}"
+_X_NOUN = r"(?:seizures?|siezures?|sezures?|seizurs?|sz|szs|fits?|falls?|episodes?|spells?|convulsions?|absences?|drops?)"
 _CNUM = r"(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty)"
 _COUNT_PATTERNS: list[tuple[re.Pattern, str]] = [
     (re.compile(rf"\b(?P<a>{_CNUM})\s*(?:or|-|to|\u2013|,?\s*maybe|or\s+maybe|,?\s*possibly|,?\s*prob(?:ably)?)\s*(?P<b>{_CNUM})\s+{_ADJ}{_EVENT_NOUN}\b", re.I), "range"),
     (re.compile(rf"\b(?P<w>a\s+couple(?:\s+of)?|couple(?:\s+of)?)\s+{_ADJ}{_EVENT_NOUN}\b", re.I), "couple"),
     (re.compile(rf"\b(?P<w>a\s+few|few|several|multiple|lots\s+of|a\s+lot\s+of|a\s+bunch\s+of|a\s+handful\s+of|a\s+cluster\s+of|clusters?\s+of|some|many|tons\s+of)\s+{_ADJ}{_EVENT_NOUN}\b", re.I), "vague"),
     (re.compile(rf"\b(?P<n>{_CNUM})\s+{_ADJ}{_EVENT_NOUN}\b", re.I), "num"),
+    # shorthand: "seizure x3", "sz x2", "3x seizures"
+    (re.compile(rf"\b{_X_NOUN}\s*x\s*(?P<n>\d{{1,2}})\b", re.I), "num"),
+    (re.compile(rf"\b(?P<n>\d{{1,2}})\s*x\s+{_ADJ}{_X_NOUN}\b", re.I), "num"),
     (re.compile(r"\btwice\b", re.I), "twice"),
     (re.compile(r"\bonce\b(?!\s+(?:a|per|every)\b)", re.I), "once"),
     (re.compile(rf"\b(?:had|has|having|was|got)\s+(?P<n>{_CNUM})\b(?!\s*(?:min|sec|hour|hr|mg|ml|am|pm|:|\.|/|yrs?|years?|months?))", re.I), "had_n"),

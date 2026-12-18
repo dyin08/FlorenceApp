@@ -28,6 +28,16 @@
   const kindLabels = { seizure: "Seizure", fall: "Fall", sleep: "Sleep", food: "Eating", mood_behavior: "Mood", illness: "Illness",
     note: "Note", doctor_question: "Question", dose_event: "Dose", med: "Medicine" };
 
+  // The label already says what it is: "Dose" over "Dose: keppra" reads as "Dose" over "keppra".
+  function detail(kind, line) {
+    const k = (kindLabels[kind] || "").toLowerCase();
+    let l = (line || "").replace(/^question for the doctor:\s*/i, "");
+    const low = l.toLowerCase();
+    if (k && low === k) return "time not given";
+    if (k && (low.startsWith(k + ": ") || low.startsWith(k + ", "))) l = l.slice(k.length + 2);
+    return l;
+  }
+
   function renderMessage(m) {
     const li = el("li", "msg " + (m.dir === "in" ? "me" : "fl"));
     li.dataset.id = m.id;
@@ -43,7 +53,8 @@
       // the cards carry each saved line; the bubble keeps the header and any note
       body = body.split("\n").filter((l) => !l.startsWith("- ")).join("\n");
     }
-    li.appendChild(el("div", "bubble", body));
+    const bubble = el("div", "bubble", body);
+    li.appendChild(bubble);
     if (meta.kind === "gate" && m.dir === "out") {
       const calls = el("div", "calls");
       const link = (href, label, cls) => { const a = el("a", cls, label); a.href = href; calls.appendChild(a); };
@@ -54,37 +65,42 @@
     if (meta.cards && meta.cards.length === 1 && m.dir === "out") {
       const c = meta.cards[0];
       li.dataset.kind = c.kind;
-      const b = el("button", "btn small fix-inline", "See or fix");
+      if (c.status === "did_not_happen") li.classList.add("zero");
+      const b = el("button", "bubble-act", "See or fix");
       b.type = "button";
-      b.setAttribute("aria-label", `Fix ${c.line}`);
+      b.setAttribute("aria-label", `See or fix: ${c.line}`);
       b.addEventListener("click", () => openEntry(c.entry));
-      li.appendChild(b);
+      bubble.appendChild(b);
     } else if (meta.cards && meta.cards.length && m.dir === "out") {
+      li.classList.add("has-list");
+      const head = body.split("\n")[0];
       const ul = el("ul", "cards");
       for (const c of meta.cards) {
-        const card = el("li", "card");
+        const card = el("li", "card" + (c.status === "did_not_happen" ? " zero" : ""));
         card.dataset.kind = c.kind;
-        const txt = el("div", "card-text");
-        txt.appendChild(el("span", "card-kind", kindLabels[c.kind] || "Entry"));
-        txt.appendChild(el("span", "card-line", c.line));
-        txt.appendChild(el("span", "card-day", c.day));
-        card.appendChild(txt);
-        const b = el("button", "btn small fix", "Fix");
+        const kind = kindLabels[c.kind] || "Entry";
+        const b = el("button", "card-btn");
         b.type = "button";
-        b.setAttribute("aria-label", `Fix ${c.line}`);
+        b.setAttribute("aria-label", `Fix ${kind}: ${c.line}${c.day ? ", " + c.day : ""}`);
+        b.appendChild(el("span", "card-kind", kind));
+        b.appendChild(el("span", "card-line", detail(c.kind, c.line)));
+        if (c.day && !head.includes(c.day)) b.appendChild(el("span", "card-day", c.day));
+        b.appendChild(el("span", "card-go", "Fix"));
         b.addEventListener("click", () => openEntry(c.entry));
         card.appendChild(b);
         ul.appendChild(card);
       }
-      li.appendChild(ul);
+      bubble.appendChild(ul);
     }
     if (meta.question) {
-      const box = el("div", "options");
+      li.classList.add("asks");
+      const box = el("div", "options closed"); // opened by refreshOptions once it is the open question
       box.dataset.q = meta.question.id;
       for (const o of meta.question.options) {
         const b = el("button", "btn option", o.label);
         b.type = "button";
         b.dataset.q = meta.question.id;
+        b.addEventListener("pointerdown", (e) => e.preventDefault()); // keep focus: no layout shift under the tap
         b.addEventListener("click", () => {
           if (openQ !== meta.question.id) return;
           send(o.label, { answer_to: meta.question.id, option_id: o.id });
@@ -96,7 +112,6 @@
       }
       li.appendChild(box);
     }
-    if (m.dir === "in") li.appendChild(el("div", "status", ""));
     return li;
   }
 
@@ -136,6 +151,7 @@
     }
     li.querySelector(".status").textContent = state;
     li.classList.toggle("failed", state.startsWith("not sent"));
+    li.classList.toggle("waiting", state !== "sending" && state !== "sent");
     return li;
   }
 
@@ -145,9 +161,39 @@
     thread.appendChild(li);
   }
 
+  // While she is at the bottom, stay there through any layout change: a reply, chips,
+  // typing dots, the tab bar or the keyboard. A safety message, or a long reply with
+  // no question, keeps its first line in view.
+  const chatPane = $("pane-chat");
+  let pinned = true;
+  chatPane.addEventListener("scroll", () => {
+    pinned = chatPane.scrollHeight - chatPane.scrollTop - chatPane.clientHeight < 64;
+  }, { passive: true });
+
+  function stick() {
+    if (!pinned || chatPane.hidden) return;
+    const bottom = chatPane.scrollHeight - chatPane.clientHeight;
+    const mine = thread.querySelectorAll("li.me");
+    const reply = [];
+    for (let n = mine.length ? mine[mine.length - 1].nextElementSibling : null; n; n = n.nextElementSibling) {
+      if (n.classList.contains("fl")) reply.push(n);
+    }
+    const safety = reply.find((n) => n.classList.contains("alert"));
+    const asks = reply.some((n) => n.querySelector(".options:not(.closed)"));
+    const anchor = safety || (!asks && reply[0]);
+    chatPane.scrollTop = anchor ? Math.min(bottom, anchor.offsetTop - 12) : bottom;
+  }
+
   function scrollDown(force) {
-    const pane = $("pane-chat");
-    if (force) requestAnimationFrame(() => { pane.scrollTop = pane.scrollHeight; });
+    if (force) pinned = true;
+    requestAnimationFrame(stick);
+  }
+
+  if ("ResizeObserver" in window) {
+    const ro = new ResizeObserver(() => stick());
+    ro.observe(chatPane);
+    ro.observe(thread);
+    ro.observe($("typing"));
   }
 
   // -------------------------------------------------------------- outbox
@@ -231,20 +277,20 @@
         synced = true;
       }
       const fresh = data.messages.length > 0;
-      const pane = $("pane-chat");
-      const wasNear = pane.scrollHeight - pane.scrollTop - pane.clientHeight < 160 || Date.now() - lastSentAt < 60000;
       for (const m of data.messages) addMessage(m);
       if (fresh) {
         cache = cache.filter((m) => m.id < (data.messages[0] && data.messages[0].id)).concat(data.messages).slice(-300);
         save("thread", cache);
-        scrollDown(wasNear);
+        scrollDown(false);
         if (!$("pane-log").hidden) loadLog();
       }
       openQ = data.open_question;
+      save("openq", openQ);
       $("reader").hidden = data.reader !== "rules";
       busy = data.busy;
       // a question's answers can open a poll after its bubble arrives: bring them into view too
-      if (refreshOptions()) scrollDown(wasNear);
+      refreshOptions();
+      scrollDown(false);
       showTyping();
     } catch (e) {
       if (!navigator.onLine) setNet(false);
@@ -414,11 +460,12 @@
       const ul = el("ul", "entries");
       for (const e of entries) {
         const li = el("li");
-        const b = el("button", "entry" + (e.note_reason ? " muted-entry" : "") + (e.certainty === "unsure" ? " unsure" : ""));
+        const b = el("button", "entry" + (e.note_reason ? " muted-entry" : "") + (e.certainty === "unsure" ? " unsure" : "")
+          + (e.kind === "seizure" && e.count === 0 ? " zero" : ""));
         b.type = "button";
         b.dataset.kind = e.kind;
         b.appendChild(el("span", "card-kind", kindLabels[e.kind] || "Entry"));
-        b.appendChild(el("span", "entry-text", e.line));
+        b.appendChild(el("span", "entry-text", detail(e.kind, e.line)));
         b.addEventListener("click", () => openEntry(e.id));
         li.appendChild(b);
         ul.appendChild(li);
@@ -540,8 +587,11 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden) flush(); });
 
   // ----------------------------------------------------------------- boot
+  openQ = load("openq", null);
+  for (const item of outbox) if (item.answer_to) answered.add(item.answer_to);
   for (const m of cache) addMessage(m);
   for (const item of outbox) renderPending(item, navigator.onLine ? "sending" : "waiting to send");
+  refreshOptions();
   setNet(navigator.onLine);
   showTab(load("tab", "chat") === "visit" && !navigator.onLine ? "visit" : "chat");
   scrollDown(true);

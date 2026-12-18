@@ -336,11 +336,16 @@ _ALNUM = re.compile(r"[a-z0-9]", _I)
 _DOCQ = dict(KIND_CUES)["doctor_question"]
 
 
+HELP = _rx(r"^\W*(?:florence\W*)?(?:help|help\s+me|how\s+does\s+(?:this|it|florence)\s+work|how\s+do\s+i\s+(?:use|start)(?:\s+(?:this|it|you))?|"
+          r"what\s+(?:can|do|should)\s+(?:you|i)\s+(?:do|say|text|type)(?:\s+here)?|what\s+is\s+this|who\s+are\s+you|what\s+are\s+you|"
+          r"why\s+did\s+you\s+(?:save|file|log|put|add)\b.*)\W*$")
+
+
 def is_chat(text: str) -> bool:
     t = re.sub(r"[^\w\s']", "", text.lower()).strip()
     if not _ALNUM.search(text):
         return True
-    return t in _CHAT_WORDS
+    return t in _CHAT_WORDS or bool(HELP.search(text))
 
 
 def intent_cue(text: str, context: str = "") -> str | None:

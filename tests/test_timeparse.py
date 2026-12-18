@@ -67,6 +67,7 @@ CASES = [
     (353, "99999999 days ago", B, "log", dict(date_start=None, precision="undated", ask="day")),
     (354, "99999999999 minutes ago", B, "log", dict(date_start=None, precision="undated", ask="day")),
     (355, "9999999 hours ago", B, "log", dict(date_start=None, precision="undated", ask="day")),
+    (356, "on the 31st", B, "log", dict(date_start=None, precision="undated", ask="day")),
     (36, "tomorrow", B, "log", dict(ask="future")),
     (37, "tomorrow", B, "appt", dict(date_start=D(2026, 12, 18))),
     (38, "on jan 5", B, "log", dict(date_start=D(2026, 1, 5), ask="old")),

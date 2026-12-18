@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#f0f4f8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f1824" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#112e4c" media="(prefers-color-scheme: dark)">
 <title>Florence</title>
 <link rel="stylesheet" href="/static/style.css">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -22,7 +22,6 @@
     <div id="typing" class="typing" hidden><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="sr">Florence is filing</span></div>
   </section>
   <section id="pane-log" class="pane" role="tabpanel" aria-labelledby="tab-log" hidden>
-    <div class="pane-head"><h2>Log</h2><p class="hint">Newest first. Tap an entry to see your words or fix it.</p></div>
     <div id="log"></div>
   </section>
   <section id="pane-visit" class="pane" role="tabpanel" aria-labelledby="tab-visit" hidden>
@@ -38,7 +37,7 @@
 
 <form id="composer" class="composer" autocomplete="off">
   <label for="box" class="sr">Message to Florence</label>
-  <textarea id="box" rows="1" maxlength="4000" placeholder="Text Florence" enterkeyhint="send"></textarea>
+  <textarea id="box" rows="1" maxlength="4000" placeholder="Text Florence"></textarea>
   <button id="send" class="send" type="submit" aria-label="Send"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 </form>
 

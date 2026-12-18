@@ -24,7 +24,10 @@ NO_TARGET = "i couldn't tell which entry you mean. tap fix on it in the log tab,
 NO_CHANGE = "what should it say instead? like 'it was 3' or 'it was a fall'. or tap fix on it in the log tab."
 FAILED = "i couldn't file that one. your text is kept, and i'll show it in the log as a note."
 CHAT = {"thanks": "you're welcome. i'm here anytime.", "hi": "hi {parent}. text me how {child}'s day went.",
-        "night": "good night, {parent}.", "default": "got it."}
+        "night": "good night, {parent}.", "default": "got it.",
+        "help": ("text me how {child}'s day went in your own words, like '2 short seizures at lunch' or 'slept badly'. "
+                 "i save it and show you what i saved. tap a saved line to see your words or fix it, or text undo. "
+                 "the visit tab is the page for his neurologist.")}
 
 
 def ascii_fold(s: str) -> str:
@@ -206,7 +209,10 @@ def recall(entries: list[dict], d0: date, d1: date, today: date) -> str:
 
 def chat(text: str, parent: str, child: str) -> str:
     t = text.lower()
-    if re.search(r"\b(?:thanks|thank|thx|ty|tysm)\b", t):
+    from .cues import HELP
+    if HELP.search(text):
+        key = "help"
+    elif re.search(r"\b(?:thanks|thank|thx|ty|tysm)\b", t):
         key = "thanks"
     elif re.search(r"\b(?:hi|hello|hey)\b", t):
         key = "hi"

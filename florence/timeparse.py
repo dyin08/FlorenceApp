@@ -277,7 +277,7 @@ def resolve(text: str, anchor: datetime, tz: str, mode: str = "log", boundary: i
         d = int(m.group("d"))
         cand = None
         y, mo = e.year, e.month
-        for _ in range(3):
+        for _ in range(2):  # this month or last; further back, ask
             try:
                 c = date(y, mo, d)
                 if (mode == "log" and c <= e) or (mode == "appt" and c >= e):

@@ -56,18 +56,10 @@ Two README claims are false today: that a seizure needs Sam as its subject, and 
 - **First review (16 issues).** Most are taken: the agreement rule for seizures, one open question at a time, scoped zeros, corrections with history, her words on every line. Not taken: deferring the trained model and deferring offline, since both are core to the design. Cut: possible-repeat detection.
 - **Second review (12 points).** All 12 are now done. Point 12, verify from a clean checkout, closed with the fresh clone above.
 
-## What is next
+## Where it ended: 331 tests pass and no should-not-act case counts a seizure
 
-The plan is in [NEXT.md](NEXT.md), version 3. It ends at 7:00 pm.
-
-1. Fix "he just had a seizure" and the README claims, then push.
-2. Fix classes 2 to 11 in order, with a hard stop at 6:02 pm, then push.
-3. One test file that asserts 4 promises on about 430 texts.
-4. A browser pass at phone width.
-5. The close: write-up to one page, a fresh clone with a full install, the final push.
-
-Still open outside the plan:
-
-- Invite @michelleweon and @RyanZWhalen under Settings → Collaborators.
-- `.env` is unused and gitignored. It can be deleted.
-- This file and NEXT.md changed after the push, so they need a second push.
+- **Review classes.** All 11 are fixed, each with a test. A promise test runs 448 texts in both modes.
+- **Fable plan review.** 6 more bugs fixed: two days in one text, "not sure if it was a seizure", "x3" shorthand, "help", "1 seizures" and the manifest colors. Also an emergency that left a second note, and a question back taken as a day answer.
+- **UI.** Five research agents and three audits. Receipts are one bubble, answer chips sit on her side, the thread stays at the bottom, the fix sheet scrolls inside itself, and the Visit page prints on one letter page.
+- **Visit page.** Four weeks of seizure days, the last seizure, seizures of 5 min or longer, days with 3 or more, and time of day.
+- **Evals after fixes.** Blind sets 37, 36, 37, 38 and 19 of 40. Tuned cases 52 of 52. 0 counted seizures on should-not-act cases.

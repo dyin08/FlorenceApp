@@ -222,3 +222,45 @@ def test_an_age_is_not_a_clock_time(chat):
 def test_sleep_after_a_seizure_is_the_same_day(chat):
     chat.say("seizure at lunch, about 2 min, then he slept for an hour", minutes=0)
     assert {e["kind"]: e["date_start"] for e in chat.entries()} == {"seizure": "2026-12-17", "sleep": "2026-12-17"}
+
+
+@pytest.mark.parametrize("text,counts", [("3 seizures today, 2 yesterday", {"2026-12-17": 3, "2026-12-16": 2}),
+                                         ("3 seizures monday, 2 tuesday, none wednesday",
+                                          {"2026-12-14": 3, "2026-12-15": 2, "2026-12-16": 0}),
+                                         ("had a seizure at lunch, two today", {"2026-12-17": 1})])
+def test_a_count_for_another_day_is_its_own_entry(chat, text, counts):
+    chat.say(text, minutes=0)
+    assert {e["date_start"]: e["count_min"] for e in chat.entries("seizure")} == counts
+
+
+@pytest.mark.parametrize("text,n", [("seizure x3 today", 3), ("sz x2 this am, ~30s each", 2), ("3x seizures today", 3)])
+def test_shorthand_counts(chat, text, n):
+    chat.say(text, minutes=0)
+    assert [e["count_min"] for e in chat.entries("seizure")] == [n]
+
+
+@pytest.mark.parametrize("texts", [["he was staring off for like 10 seconds, not sure if it was a seizure"],
+                                   ["sam had a seizure", "not sure if that was a seizure actually"]])
+def test_not_sure_it_was_a_seizure_is_only_possible(chat, texts):
+    for t in texts:
+        chat.say(t)
+    assert [e["certainty"] for e in chat.entries("seizure")] == ["unsure"]
+
+
+@pytest.mark.parametrize("text", ["help", "what can you do?", "why did you save that"])
+def test_help_explains_and_saves_nothing(chat, text):
+    out = chat.say(text, minutes=0)
+    assert "in your own words" in out[0] and chat.entries() == []
+
+
+def test_an_emergency_leaves_no_second_note(chat):
+    chat.say("help he's seizing and won't stop", minutes=0)
+    assert [e["kind"] for e in chat.entries()] == ["seizure"] and chat.open_q() is None
+
+
+def test_a_question_back_is_not_the_answer_to_which_day(chat):
+    chat.say("2 seizures on the 31st", minutes=0)
+    q = chat.open_q()
+    assert q is not None and q["kind"] == "day"
+    chat.say("what did i log today", minutes=1)
+    assert [e["precision"] for e in chat.entries("seizure")] == ["undated"]

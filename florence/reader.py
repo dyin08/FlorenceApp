@@ -59,6 +59,12 @@ _FIX_WORD = re.compile(r"\b(?:actually|no|nope|wait|sorry|oops|meant|correction|
                        r"make\s+(?:that|it)|change|should\s+(?:be|say|have)|delete|remove|undo)\b", re.I)
 _AFTER_THAT = re.compile(r"^\s*(?:and\s+)?(?:then\s+)?(?:right\s+)?(?:after\s+that|afterwards?|after\s+it)\b", re.I)
 _ALMOST = re.compile(r"\b(?:almost|nearly|about\s+to|might|may|could)\b", re.I)
+_DC_DAY = (r"(?:yesterday|yday|mon(?:day)?|tues?(?:day)?|wed(?:nesday)?|"
+           r"thurs?(?:day)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)")
+_DC_N = r"(?:\d{1,2}|none|zero|one|two|three|four|five|six)"
+# "3 seizures today, 2 yesterday", "3 mon, 2 tues, none wed": a bare count for another day is a seizure entry of its own
+_DAY_COUNT = re.compile(rf"^\W*(?:and\s+|then\s+|but\s+)?(?:(?P<n>{_DC_N})\s+(?:(?:on|for)\s+)?{_DC_DAY}|{_DC_DAY}\s*[:\-]\s*(?P<n2>{_DC_N}))\W*$", re.I)
+_DC_WORDS = {"none": 0, "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6}
 _OTHER_DAY = re.compile(r"\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tues?|wed|thurs?|fri|sat|sun|"
                         r"yesterday|yday|last\s+night)\b", re.I)
 _PRO_LEAD = re.compile(r"\b(?:neuro|neurologist|doctor|dr|doc|nurse|pharmacy|pharmacist|ped|pediatrician|clinic|office)\b[^.]{0,20}"
@@ -370,6 +376,20 @@ def _read_turn(messages: list[dict], tz: str, boundary: int = 4, prior_text: str
             groups.append(g)
             last_event = g
             continue
+        dc = _DAY_COUNT.match(c.text)
+        sz0 = _last_seizure(groups, r["m"]) if dc and own_time and not own_cue and last_event is not None \
+            and last_event["m"] == r["m"] else None
+        if sz0 is not None:
+            tok = (dc.group("n") or dc.group("n2")).lower()
+            n = _DC_WORDS[tok] if tok in _DC_WORDS else int(tok)
+            g = {"m": r["m"], "kind": "seizure", "clauses": [c], "rows": [r],
+                 "d": {**sz0["d"], "kind": "seizure", "status": "happened" if n else "did_not_happen", "certainty": "sure",
+                       "ask": None, "why": "a count for another day"}}
+            if n:
+                g["count_n"] = n
+            groups.append(g)
+            last_event = g
+            continue
         if last_event is not None and last_event["m"] == r["m"]:
             prev = last_event["clauses"][-1]
             same_sentence = not _gap(r["body"], prev, c)
@@ -501,7 +521,7 @@ def _read_turn(messages: list[dict], tz: str, boundary: int = 4, prior_text: str
         if r is None:
             continue
         # "called 911 he wont stop seizing", "seizure started 5 min ago still going gave diastat": always a seizure
-        groups = [g for g in groups if not (g["kind"] in {"note", "none"} and r in g["rows"] and len(g["rows"]) == 1)]
+        groups = [g for g in groups if not (g["kind"] in {"note", "none"} and r in g["rows"])]
         groups.append({"m": r["m"], "kind": "seizure", "clauses": [r["clause"]], "rows": [r],
                        "d": {**r["d"], "kind": "seizure", "status": "happened", "certainty": "sure", "ask": None,
                              "why": "the safety gate saw a seizure happening"}})
@@ -854,7 +874,9 @@ def _log_item(g: dict, tz: str, boundary: int, carried: dict) -> dict | None:
             item["zero"] = True
         else:
             c = parse_count(text)
-            if c is not None:
+            if g.get("count_n"):
+                f.update({"count_min": g["count_n"], "count_max": g["count_n"], "count_text": text})
+            elif c is not None:
                 f.update({"count_min": c.min, "count_max": c.max, "count_text": c.text})
             elif (kind == "seizure" and re.search(r"\b(?:seizures|szs|fits|convulsions|absences)\b", text, _I)) \
                     or (kind == "fall" and cues.VAGUE_MANY.search(text)):
@@ -952,6 +974,8 @@ def parse_correction(text: str, msg: dict, tz: str, boundary: int) -> dict:
     if new_kind and new_kind != old_kind and (old_kind or new_kind in {h.kind for h in cues.kind_hits(val_text)}):
         # "not a seizure, he tripped and fell": both kinds named, the negated one is the old one
         changes["kind"] = "med" if new_kind == "med_statement" else new_kind
+    if changes.get("kind") == "seizure" and cues.UNSURE.search(text):
+        changes["certainty"] = "unsure"  # "not sure if it was a seizure" makes a possible one, never a counted one
     durs = [d for d in find_durations(val_text) if not d.vague]
     if durs:
         d = durs[0]

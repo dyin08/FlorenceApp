@@ -86,10 +86,9 @@ I run the README's demo table top to bottom at phone width. Then the fixed class
 
 1. WRITEUP cut to one page. Results lead with the counted-seizure numbers: 2 of 45 should-not-act cases counted, and matched counts right 28 of 31. "Fully right" follows as context.
 2. README: new test count, the red team result, the failure table brought up to date, "tested on macOS, Python 3.12".
-3. PROGRESS.md and NEXT.md move to `docs/process/`, with notes to you removed.
+3. PROGRESS.md and NEXT.md move to `docs/process/`, with personal notes removed.
 4. `DEMO-PREP.md`, kept out of the repo: a 10-minute script, 12 attack texts with what Florence does, and answers to the 8 hardest questions.
 5. Push 3. I clone fresh, make a new venv with no reused packages, run the tests, and check that WRITEUP.md renders as one page on GitHub.
-6. You invite @michelleweon and @RyanZWhalen, if not done yet.
 
 ## Cut order when late
 
@@ -106,7 +105,7 @@ Classes 9 to 11 go first. Then the promise checks shrink to the red team re-run.
 | Noise cuts in grouping | The review rated joining clauses to the event before as high risk. A shorter readback is the cheap version, and only if time is left before the browser pass |
 | Spanish, a Windows guard, a Dockerfile | Out of scope. The README will say macOS and Python 3.12 |
 
-## 3 decisions I made that you can overrule
+## 3 decisions I made
 
 1. An unknown name becomes a possible seizure that is not counted, plus one yes/no question.
 2. The process files move to `docs/process/`. DEMO-PREP.md stays out of the repo.

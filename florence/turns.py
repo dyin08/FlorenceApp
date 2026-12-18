@@ -204,10 +204,13 @@ def _is_yesno_word(text: str) -> bool:
     return not re.match(r"^\s*\d", text or "")
 
 
+_ASKS_US = re.compile(r"\s*(?:what|how|why|who|where|can|could|would|did\s+(?:i|you)|do\s+you|does|is\s+it|should|will)\b", re.I)
+
+
 def _typed_day(ctx: Ctx, q, m) -> bool:
     from .cues import kind_hits
-    if kind_hits(m["body"]):
-        return False
+    if kind_hits(m["body"]) or _ASKS_US.match(m["body"]):
+        return False  # "what did i log today" is a question to Florence, not the day
     ref = resolve(m["body"], parse_iso(m["anchor_at"]), ctx.fam["tz"], boundary=ctx.fam["day_boundary"], default=None)
     if not (ref.explicit and ref.date_start) or ref.ask:
         return False
@@ -601,6 +604,8 @@ def _changes_for(target: dict, changes: dict) -> dict:
         out["note_reason"] = None
         if changes["kind"] in {"seizure", "fall"} and target.get("count_min") is None and target["kind"] not in {"seizure", "fall"}:
             out.update({"count_min": 1, "count_max": 1})
+    if changes.get("certainty"):
+        out["certainty"] = changes["certainty"]
     if "count" in changes:
         out.update(changes["count"])
     elif changes.get("count_one") and target.get("count_min") == 0:
@@ -662,7 +667,8 @@ def _recall(ctx: Ctx, it: dict):
         states = onepager.day_states(seiz, days)
         info = sum(1 for d in days if states[d] != "no_info")
         span = reply.describe_day(d0, ctx.today) if d0 == d1 else f"{reply.day_of({'date_start': d0.isoformat(), 'date_end': d1.isoformat()}, ctx.today)}"
-        ctx.say(f"{span}: {onepager.tally_text(onepager.tally(seiz, d0, d1))} seizures reported. "
+        tt = onepager.tally_text(onepager.tally(seiz, d0, d1))
+        ctx.say(f"{span}: {tt} seizure{'' if tt == '1' else 's'} reported. "
                 f"seizure info on {info} of {len(days)} days. days with no texts aren't counted as zero.")
         return
     entries = record.active_entries(ctx.conn, ctx.fid, kinds, d0.isoformat(), d1.isoformat())

@@ -40,7 +40,7 @@ def test_before_and_after_the_change(page):
     before, after = c["sides"]
     assert before["count"] == "9" and before["info"] == "info on 11 of 14 days"
     assert after["count"] == "4" and after["info"] == "info on 13 of 14 days"
-    assert "in neither" in c["note"]
+    assert "left out" in c["note"]
 
 
 def test_range_is_never_rounded(page):
@@ -65,7 +65,7 @@ def test_glance_says_none_reported_not_zero(page):
     assert g["911 or ER"] == "none reported"
     assert g["Rescue medicine"].startswith("1 ")
     assert g["Missed doses"].startswith("1 ")
-    assert g["Longest"] == "not every length was given"
+    assert g["Longest"].startswith('"about 6 min" (Dec 1), ') and g["Longest"].endswith("with no length")
 
 
 def test_questions_are_her_words(page):
@@ -75,3 +75,49 @@ def test_questions_are_her_words(page):
 
 def test_no_open_questions_after_seed(page):
     assert record.open_question(page["db"].conn, page["fam"]["id"]) is None
+
+
+def test_trend_never_turns_a_blank_day_into_zero(page):
+    weeks = page["p"]["trend"]["weeks"]
+    cells = [c for w in weeks for c in w["cells"]]
+    assert len(weeks) == 4 and len(cells) == 28
+    for c in cells:
+        if c["state"] in {"no_info", "before"}:
+            assert c["n"] == ""
+        if c["state"] == "said_none":
+            assert c["n"] == "0"
+        if c["state"] == "reported":
+            assert c["n"] not in {"", "0"}
+    assert sum(1 for c in cells if c["today"]) == 1 and cells[-1]["today"]
+
+
+def test_week_totals_add_up_to_the_window(page):
+    t = page["p"]["totals"]
+    lo = sum(int(w["count"].split(" ")[0]) for w in page["p"]["trend"]["weeks"])
+    assert t["straddle"] or lo == t["lo"]
+
+
+def test_last_seizure_names_a_day_and_its_texts(page):
+    g = {x["label"]: x for x in page["p"]["glance"]}
+    last = g["Last seizure"]
+    assert last["value"] == "none reported" or ("(" in last["value"] and last["src"])
+
+
+def test_longest_names_the_longest_length_given(page):
+    g = {x["label"]: x for x in page["p"]["glance"]}
+    assert g["Longest"]["src"] and "Days with 3 or more" not in g  # no day in the seed reaches 3 for sure
+
+
+def test_a_bound_under_five_minutes_is_not_long():
+    from florence.onepager import long_seizures
+    es = [{"duration_s": None, "duration_max_s": 300, "duration_bound": "max", "duration_text": "under 5 min"},
+          {"duration_s": None, "duration_max_s": None, "duration_bound": "min", "duration_text": "over 5 min"},
+          {"duration_s": 120, "duration_max_s": 400, "duration_bound": None, "duration_text": "2-7 min"}]
+    long, unknown = long_seizures(es)
+    assert long == [es[1]] and unknown == 0
+
+
+def test_time_of_day_keeps_unsaid_times():
+    from florence.onepager import time_of_day
+    es = [{"time_local": "07:30"}, {"part": "morning"}, {"tags": ["asleep"], "part": "night"}, {}, {"time_local": "22:00"}]
+    assert time_of_day(es) == "asleep 1, morning 2, night 1, not given 1"

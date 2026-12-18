@@ -2,37 +2,43 @@
   <header class="op-head">
     <h1>{{ p.child }}{% if p.age %}, age {{ p.age }}{% endif %}</h1>
     <p class="op-visit">{% if p.visit %}Neurology visit {{ p.visit }}{% else %}Next neurology visit: date not given{% endif %}</p>
-    {% if p.diagnoses %}<p>Diagnoses on file: {% for d in p.diagnoses %}"{{ d }}"{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
-    <p>Covers {{ p.window.start }} - {{ p.window.end }} ({{ p.window.days }} days) · seizure info on <strong>{{ p.coverage.info }} of {{ p.coverage.days }}</strong> days</p>
-    <p class="op-muted">
-      {% if p.coverage.no_info %}No info: {{ p.coverage.no_info }} · {% endif %}
-      {% if p.coverage.before_record %}No texts yet: {{ p.coverage.before_record }} · {% endif %}
-      {% if p.coverage.conflict %}Conflicting reports: {{ p.coverage.conflict|join(", ") }} · {% endif %}
-      As of {{ p.as_of }}
-    </p>
+    {% if p.diagnoses %}<p>Diagnoses: {% for d in p.diagnoses %}"{{ d }}"{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+    <p>{{ p.window.start }} - {{ p.window.end }} · seizure info on <strong>{{ p.coverage.info }} of {{ p.coverage.days }}</strong> days</p>
+    <p class="op-muted">{% if p.coverage.conflict %}Conflicting reports: {{ p.coverage.conflict|join(", ") }} · {% endif %}As of {{ p.as_of }}</p>
   </header>
 
+  <section class="op-block op-trend">
+    <h2 class="op-trend-head"><span>Seizures by day</span><span class="op-legend"><span class="op-key reported"></span>seizure reported <span class="op-key said_none"></span>said none <span class="op-key no_info"></span>no info</span></h2>
+    {% for w in p.trend.weeks %}
+    <div class="op-week">
+      <p class="op-week-head"><span>{{ w.range }}</span><span><strong>{{ w.count }}</strong> seizure{{ "" if w.count == "1" else "s" }}{% if w.info_n < 7 %} · {{ 7 - w.info_n }} no info{% endif %}</span></p>
+      <ol class="op-days">
+        {% for c in w.cells %}<li class="op-day {{ c.state }}{% if c.today %} today{% endif %}" aria-label="{{ c.label }}" title="{{ c.label }}"><span class="op-dnum">{{ c.day }}</span><span class="op-dn">{{ c.n }}</span></li>{% endfor %}
+      </ol>
+    </div>
+    {% endfor %}
+  </section>
+
   <section class="op-block">
-    <h2>At a glance <span class="op-tag">reported by {{ p.parent }}</span></h2>
+    <h2>At a glance</h2>
     <dl class="op-glance">
       {% for g in p.glance %}
       <div class="op-line{% if g.src %} has-src{% endif %}" {% if g.src %}tabindex="0" role="button" data-src='{{ g.src|tojson }}'{% endif %}>
-        <dt>{{ g.label }}</dt><dd>{{ g.value }}</dd>
+        <dt>{{ g.label }}</dt><dd{% if g.value.startswith("none reported") or g.value.startswith("not ") %} class="op-nil"{% endif %}>{{ g.value }}</dd>
       </div>
       {% endfor %}
     </dl>
   </section>
 
   <section class="op-block">
-    <h2>Medicines <span class="op-tag">as {{ p.parent }} described them</span></h2>
+    <h2>Medicines</h2>
     {% if p.meds %}
     <dl class="op-meds">
       {% for m in p.meds %}
       <div class="op-line has-src" tabindex="0" role="button" data-src='{{ m.src|tojson }}'><dt>{{ m.name }}</dt><dd>{{ m.text }}</dd></div>
       {% endfor %}
-      {% if p.missed %}<div class="op-line"><dt>Missed doses</dt><dd>{{ p.missed }}</dd></div>{% endif %}
     </dl>
-    {% else %}<p class="op-muted">No medicines mentioned yet.</p>{% endif %}
+    {% else %}<p class="op-muted">None mentioned.</p>{% endif %}
   </section>
 
   {% for c in p.comparisons %}
@@ -48,7 +54,7 @@
   {% endfor %}
 
   <section class="op-block">
-    <h2>Seizures <span class="op-tag">newest first, {{ p.parent }}'s words</span></h2>
+    <h2>Seizures</h2>
     {% if p.seizures %}
     <table class="op-table">
       <thead><tr><th>Date</th><th>Time</th><th>Length</th><th>What {{ p.parent }} said</th></tr></thead>
@@ -62,13 +68,13 @@
       </tbody>
     </table>
     {% if p.seizures_more %}<p class="op-muted">+ {{ p.seizures_more|length }} more on the continuation page</p>{% endif %}
-    {% else %}<p class="op-muted">No seizures reported in this window.</p>{% endif %}
+    {% else %}<p class="op-muted">None reported.</p>{% endif %}
     {% for c in p.corrected %}<p class="op-corrected">Corrected: {{ c }}</p>{% endfor %}
   </section>
 
   {% if p.other %}
   <section class="op-block">
-    <h2>Other things {{ p.parent }} mentioned</h2>
+    <h2>Also mentioned</h2>
     <dl class="op-other">
       {% for o in p.other %}
       <div class="op-line"><dt>{{ o.label }}</dt><dd>
@@ -81,21 +87,20 @@
   {% endif %}
 
   <section class="op-block">
-    <h2>{{ p.parent }}'s questions <span class="op-tag">her words</span></h2>
+    <h2>{{ p.parent }}'s questions</h2>
     {% if p.questions %}
     <ol class="op-questions">{% for q in p.questions %}<li class="has-src" tabindex="0" role="button" data-src='{{ q.src|tojson }}'>"{{ q.said }}"</li>{% endfor %}</ol>
-    {% else %}<p class="op-muted">No questions saved yet.</p>{% endif %}
+    {% else %}<p class="op-muted">None saved.</p>{% endif %}
   </section>
 
   {% if p.undated %}
   <section class="op-block">
-    <h2>Mentioned without a date</h2>
+    <h2>No date given <span class="op-tag">not counted</span></h2>
     <ul class="op-undated">{% for u in p.undated %}<li class="has-src" tabindex="0" role="button" data-src='{{ u.src|tojson }}'>{{ u.kind }}: "{{ u.said }}"</li>{% endfor %}</ul>
-    <p class="op-muted">Not counted in any total above.</p>
   </section>
   {% endif %}
 
-  <footer class="op-foot">From texts by {{ p.parent }} (parent). Not reviewed by a clinician. <span class="screen-only">Tap any line to see the texts it came from.</span><span class="print-only">Each line links to the texts it came from in the app.</span></footer>
+  <footer class="op-foot">From texts by {{ p.parent }} (parent). Not reviewed by a clinician. <span class="screen-only">Tap a line to see her texts.</span><span class="print-only">Each line comes from her timed texts, saved in the app.</span></footer>
 
   {% if p.seizures_more %}
   <section class="op-block op-continuation">
