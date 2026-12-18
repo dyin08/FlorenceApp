@@ -93,3 +93,29 @@ def test_crash_after_reading_replays_the_same_turn(client):
     settle(client)
     log = client.get(f"/api/f/{client.token}/log").json()
     assert sum(len(d["entries"]) for d in log["days"]) == 1
+
+
+def test_csv_export_has_her_words_and_runs_no_formulas(client):
+    send(client, "x1", "2 seizures at lunch, about a minute each")
+    send(client, "x2", "=HYPERLINK(\"x\") he slept badly")
+    settle(client)
+    r = client.get(f"/api/f/{client.token}/export.csv")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
+    assert "attachment" in r.headers["content-disposition"]
+    import csv
+    import io
+    rows = list(csv.reader(io.StringIO(r.text)))
+    assert rows[0][0] == "date" and "her words" in rows[0]
+    seizure = [row for row in rows[1:] if row[4] == "seizure"]
+    assert seizure and seizure[0][5] == "2"
+    assert all(not cell.startswith("=") for row in rows for cell in row)
+    assert client.get("/api/f/nope/export.csv").status_code == 404
+
+
+def test_visit_window_is_4_or_13_weeks(client):
+    four = client.get(f"/api/f/{client.token}/onepager").text
+    thirteen = client.get(f"/api/f/{client.token}/onepager?days=91").text
+    odd = client.get(f"/api/f/{client.token}/onepager?days=5000").text
+    assert "of 28</strong> days" in four and "of 91</strong> days" in thirteen and "of 28</strong> days" in odd
+    assert four.count('class="op-week"') == 1  # a new log: weeks before the first text are left off, not drawn as zeros
+    assert "?days=91" in thirteen.split('data-share="')[1].split('"')[0]

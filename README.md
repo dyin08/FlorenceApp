@@ -21,7 +21,7 @@ To use a real phone on the same Wi-Fi, run `FLORENCE_HOST=0.0.0.0 python -m flor
 Checks:
 
 ```bash
-python -m pytest -q                                    # 331 tests, rules-only and model
+python -m pytest -q                                    # 341 tests, rules-only and model
 python evals/run_eval.py                               # 52 tuned end-to-end cases
 python evals/run_eval.py --file evals/holdout5.jsonl   # the latest blind set (also holdout to holdout4)
 python evals/run_eval.py --file evals/holdout5.jsonl --rules   # the same, without the model
@@ -53,7 +53,10 @@ The model files ship in `florence/model/` (22 MB). To retrain: `pip install -r r
 | `clobazam 10mg` | Asks: changed today, changed earlier, or was always 10mg |
 | Stop the server and send a text | It waits on the phone as "waiting to send" and files on reconnect. |
 | Visit tab | Four weeks of seizure days, where a day with no texts stays blank. Then the last seizure, the longest length she gave, and before and after the dose change. Tap any line to see the clause behind it. |
-| Print on the Visit tab | One letter page. Seizure rows past 6 go to a continuation page. |
+| **Seizures** or **Meds** on the Log tab | Only those entries. "No seizures" days stay in the Seizures view. |
+| Tap a dashed day on the Visit tab | Chat opens with the day typed in, like "sun nov 22: ". Dana writes what happened and sends it. |
+| **13 wk** on the Visit tab | The same page over 13 weeks. Weeks before her first text are left off, never drawn as zeros. |
+| **Print** or **CSV** on the Visit tab | Print fits one letter page, plus a continuation page for seizure rows past 6. CSV downloads every entry with her words. |
 
 ---
 
@@ -76,7 +79,7 @@ Each blind set was scored once, before I read it. "Fully right" means every entr
 
 | Other check | Result |
 |---|---|
-| Unit and API tests | 331 pass, with the model and with rules only |
+| Unit and API tests | 341 pass, with the model and with rules only |
 | Red team, 108 attack texts | 11 bug classes found. All 11 fixed, each with a test |
 | Promise test, 448 texts in both modes | No crash, every quote is her text, every undated entry has a question, every counted seizure has a seizure word. It found 2 crashes, both fixed |
 | Replay of 6 weeks | 9 seizures before the dose change and 4 after, info on 11 and 13 of 14 days, 1 correction, 1 removal, 1 range |
@@ -104,8 +107,9 @@ Each blind set was scored once, before I read it. "Fully right" means every entr
 | Unseen phrasing | 11 to 18 of 40 blind cases fully right. In set 5, matched counts were right 28 of 31 times; the misses were extra entries and parts of day | Real opted-in texts for training |
 | Another language | "dos convulsiones" saves 1 seizure, not 2 | Refuse counts outside English |
 | Dose amounts in the readback | "gave keppra 500mg" reads back as "Dose: keppra" | Read the amount back |
-| Appointments | "his appointment is jan 5" is saved as a note on last January 5 and does not set the visit date | Set the visit date by text |
+| Appointments | "his appointment is jan 5" is saved on last January 5, and "next tuesday" on a Thursday is saved as two days ago. Neither sets the visit date | Set the visit date by text |
 | An aura before a seizure | "aura before the seizure" can count one more seizure | An aura label in the reader |
+| After-effects | "he was so sleepy for an hour after" is filed under Sleep, not with the seizure | Link after-effects to the seizure before them |
 | A day or time she says she doesn't know | "lately", "over the weekend" and "Saturday or Sunday" stay undated, with a day question. "told me tonight" is when she heard, not when it happened. Set 5 caught 4 such fields before the fix | More blind sets |
 
 **On iMessage:** every option already has a number, replies are plain ASCII (67 of 379 test replies run past 160 characters and would need splitting), texts are idempotent on a client id, and a 2.5 s quiet window joins a burst into one turn. Moving to SMS is a transport change, not a redesign.

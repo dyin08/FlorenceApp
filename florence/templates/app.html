@@ -22,13 +22,21 @@
     <div id="typing" class="typing" hidden><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="sr">Florence is filing</span></div>
   </section>
   <section id="pane-log" class="pane" role="tabpanel" aria-labelledby="tab-log" hidden>
+    <div class="log-bar">
+      <div class="seg" role="group" aria-label="Show">
+        <button class="seg-btn" data-filter="all" aria-pressed="true">All</button><button class="seg-btn" data-filter="seizure" aria-pressed="false">Seizures</button><button class="seg-btn" data-filter="med" aria-pressed="false">Meds</button>
+      </div>
+    </div>
     <div id="log"></div>
   </section>
   <section id="pane-visit" class="pane" role="tabpanel" aria-labelledby="tab-visit" hidden>
     <div class="visit-bar">
       <button id="btn-print" class="btn small primary">Print</button>
-      <button id="btn-share" class="btn small text">Copy link</button>
-      <button id="btn-refresh" class="btn small text">Update</button>
+      <div class="seg" role="group" aria-label="How far back">
+        <button class="seg-btn" data-days="28" aria-pressed="true" aria-label="4 weeks">4 wk</button><button class="seg-btn" data-days="91" aria-pressed="false" aria-label="13 weeks">13 wk</button>
+      </div>
+      <button id="btn-share" class="btn small text" aria-label="Copy a read-only link">Share</button>
+      <a id="btn-csv" class="btn small text" download aria-label="Download the log as a spreadsheet">CSV</a>
     </div>
     <p id="visit-status" class="visit-status" hidden></p>
     <div id="visit"></div>

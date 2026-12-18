@@ -264,3 +264,12 @@ def test_a_question_back_is_not_the_answer_to_which_day(chat):
     assert q is not None and q["kind"] == "day"
     chat.say("what did i log today", minutes=1)
     assert [e["precision"] for e in chat.entries("seizure")] == ["undated"]
+
+
+@pytest.mark.parametrize("text,count", [("mon dec 14: no seizures", 0), ("mon dec 14: 2 short seizures", 2),
+                                        ("sat nov 21: 1 seizure at lunch", 1)])
+def test_a_filled_blank_day_lands_on_that_day(chat, text, count):
+    chat.say(text, minutes=0)
+    es = chat.entries("seizure")
+    day = "2026-11-21" if "nov 21" in text else "2026-12-14"
+    assert len(es) == 1 and es[0]["count_min"] == count and es[0]["date_start"] == day

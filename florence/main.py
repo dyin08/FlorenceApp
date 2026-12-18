@@ -116,13 +116,20 @@ def app_page(token: str):
     return render("app.html", token=token, child=fam["child_name"], parent=fam["parent_name"])
 
 
+WINDOWS = (28, 91)  # 4 weeks, or 13 weeks for visits three months apart
+
+
+def _window(days: int) -> int:
+    return days if days in WINDOWS else WINDOWS[0]
+
+
 @app.get("/p/{share}", response_class=HTMLResponse)
-def shared_page(share: str):
+def shared_page(share: str, days: int = 28):
     fam = db().q1("SELECT * FROM families WHERE share_token=?", (share,)) if share and len(share) <= 64 else None
     if fam is None:
         return HTMLResponse("<!doctype html><title>Not found</title><p>Not found.</p>", status_code=404)
     with db().lock:
-        page = onepager.build(db().conn, fam, clock.now())
+        page = onepager.build(db().conn, fam, clock.now(), window_days=_window(days))
     return render("shared.html", p=page)
 
 
@@ -243,14 +250,50 @@ async def edit(token: str, entry_id: int, request: Request):
 
 
 @app.get("/api/f/{token}/onepager", response_class=HTMLResponse)
-def onepager_fragment(token: str):
+def onepager_fragment(token: str, days: int = 28):
+    fam = _fam(token)
+    if fam is None:
+        return not_found()
+    w = _window(days)
+    with db().lock:
+        page = onepager.build(db().conn, fam, clock.now(), window_days=w)
+    share = f"/p/{fam['share_token']}" + (f"?days={w}" if w != WINDOWS[0] else "")
+    html = env.get_template("onepager.html").render(p=page, share=share, app=True)
+    return HTMLResponse(html)
+
+
+CSV_COLUMNS = ["date", "end date", "time", "part of day", "kind", "count", "count up to", "length", "sure",
+               "counted", "why not counted", "her words", "texts"]
+
+
+def _cell(v) -> str:
+    s = "" if v is None else str(v)
+    return "'" + s if s[:1] in ("=", "+", "-", "@", "\t", "\r") else s  # a spreadsheet must not run her text as a formula
+
+
+@app.get("/api/f/{token}/export.csv")
+def export_csv(token: str):
+    import csv
+    import io
     fam = _fam(token)
     if fam is None:
         return not_found()
     with db().lock:
-        page = onepager.build(db().conn, fam, clock.now())
-    html = env.get_template("onepager.html").render(p=page, share=f"/p/{fam['share_token']}")
-    return HTMLResponse(html)
+        es = record.active_entries(db().conn, fam["id"])
+    es.sort(key=lambda e: (e.get("date_start") or "9999", e.get("time_local") or "", e["entry_id"]))
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(CSV_COLUMNS)
+    for e in es:
+        w.writerow([_cell(x) for x in (
+            e.get("date_start") or "", e.get("date_end") if e.get("date_end") != e.get("date_start") else "",
+            e.get("time_local"), e.get("part"), e["kind"], e.get("count_min"),
+            e.get("count_max") if e.get("count_max") != e.get("count_min") else "", e.get("duration_text"),
+            "no" if e.get("certainty") == "unsure" else "yes", "no" if e.get("note_reason") else "yes",
+            e.get("note_reason"), e.get("words"), " | ".join(s.get("text", "") for s in e.get("sources") or []))])
+    name = "".join(c for c in (fam["child_name"] or "log").lower() if c.isalnum()) or "log"
+    return Response(buf.getvalue(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{name}-log.csv"'})
 
 
 def run():

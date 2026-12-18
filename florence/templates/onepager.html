@@ -4,16 +4,17 @@
     <p class="op-visit">{% if p.visit %}Neurology visit {{ p.visit }}{% else %}Next neurology visit: date not given{% endif %}</p>
     {% if p.diagnoses %}<p>Diagnoses: {% for d in p.diagnoses %}"{{ d }}"{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
     <p>{{ p.window.start }} - {{ p.window.end }} · seizure info on <strong>{{ p.coverage.info }} of {{ p.coverage.days }}</strong> days</p>
-    <p class="op-muted">{% if p.coverage.conflict %}Conflicting reports: {{ p.coverage.conflict|join(", ") }} · {% endif %}As of {{ p.as_of }}</p>
+    <p class="op-muted">{% if p.coverage.conflict %}Conflicting reports: {{ p.coverage.conflict|join(", ") }} · {% endif %}From {{ p.parent }}'s texts as of {{ p.as_of }}. Not reviewed by a clinician.</p>
   </header>
 
-  <section class="op-block op-trend">
+  <section class="op-block op-trend{% if p.trend.long %} long{% endif %}">
     <h2 class="op-trend-head"><span>Seizures by day</span><span class="op-legend"><span class="op-key reported"></span>seizure reported <span class="op-key said_none"></span>said none <span class="op-key no_info"></span>no info</span></h2>
+    {% if p.trend.starts %}<p class="op-muted">Texts start {{ p.trend.starts }}.</p>{% endif %}
     {% for w in p.trend.weeks %}
     <div class="op-week">
-      <p class="op-week-head"><span>{{ w.range }}</span><span><strong>{{ w.count }}</strong> seizure{{ "" if w.count == "1" else "s" }}{% if w.info_n < 7 %} · {{ 7 - w.info_n }} no info{% endif %}</span></p>
+      <p class="op-week-head"><span>{{ w.range }}</span><span>{% if w.count %}<strong>{{ w.count }}</strong> seizure{{ "" if w.count == "1" else "s" }}{% if w.info_n < 7 %} · {{ 7 - w.info_n }} no info{% endif %}{% else %}no info{% endif %}</span></p>
       <ol class="op-days">
-        {% for c in w.cells %}<li class="op-day {{ c.state }}{% if c.today %} today{% endif %}" aria-label="{{ c.label }}" title="{{ c.label }}"><span class="op-dnum">{{ c.day }}</span><span class="op-dn">{{ c.n }}</span></li>{% endfor %}
+        {% for c in w.cells %}<li class="op-day {{ c.state }}{% if c.today %} today{% endif %}"{% if app and c.state == "no_info" %} role="button" tabindex="0" data-fill="{{ c.fill }}"{% endif %} aria-label="{{ c.label }}" title="{{ c.label }}"><span class="op-dnum">{{ c.day }}</span><span class="op-dn">{{ c.n }}</span></li>{% endfor %}
       </ol>
     </div>
     {% endfor %}
@@ -100,7 +101,7 @@
   </section>
   {% endif %}
 
-  <footer class="op-foot">From texts by {{ p.parent }} (parent). Not reviewed by a clinician. <span class="screen-only">Tap a line to see her texts.</span><span class="print-only">Each line comes from her timed texts, saved in the app.</span></footer>
+  <footer class="op-foot screen-only">Tap a line to see her texts.</footer>
 
   {% if p.seizures_more %}
   <section class="op-block op-continuation">

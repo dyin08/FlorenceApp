@@ -121,3 +121,11 @@ def test_time_of_day_keeps_unsaid_times():
     from florence.onepager import time_of_day
     es = [{"time_local": "07:30"}, {"part": "morning"}, {"tags": ["asleep"], "part": "night"}, {}, {"time_local": "22:00"}]
     assert time_of_day(es) == "asleep 1, morning 2, night 1, not given 1"
+
+
+def test_thirteen_weeks_leave_out_weeks_before_the_first_text(page):
+    from florence import onepager
+    p13 = onepager.build(page["db"].conn, page["fam"], NOW, window_days=91)
+    weeks = p13["trend"]["weeks"]
+    assert 4 < len(weeks) < 13 and p13["trend"]["starts"]
+    assert all(w["count"] == "" for w in weeks if w["info_n"] == 0)

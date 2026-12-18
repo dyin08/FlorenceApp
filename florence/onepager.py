@@ -204,11 +204,15 @@ def trend(seizures: list[dict], states: dict[date, str], days: list[date], recor
             word = {"reported": f"{n} seizure{'' if n == '1' else 's'} reported", "said_none": "said no seizures",
                     "conflict": "conflicting reports", "no_info": "no seizure info", "before": "before the first text"}[state]
             cells.append({"day": d.day, "n": n, "state": state, "today": d == today,
+                          "fill": "today: " if d == today else d.strftime("%a %b ").lower() + f"{d.day}: ",
                           "label": f"{fmt_day(d, weekday=True)}: {word}"})
+        if ds[-1] < record_start:
+            continue  # no texts yet that whole week: nothing to show, and never a zero
         info = sum(1 for d in ds if states[d] != "no_info")
-        weeks.append({"range": fmt_range(ds[0], ds[-1]), "count": tally_text(tally(seizures, ds[0], ds[-1])), "info_n": info,
+        weeks.append({"range": fmt_range(ds[0], ds[-1]), "count": tally_text(tally(seizures, ds[0], ds[-1])) if info else "", "info_n": info,
                       "info": f"info on {info} of {len(ds)} days", "cells": cells})
-    return {"weeks": weeks}
+    return {"weeks": weeks, "long": len(weeks) > 4,
+            "starts": fmt_day(record_start) if days and days[0] < record_start else None}
 
 
 def last_seizure(seizures: list[dict], today: date) -> dict:

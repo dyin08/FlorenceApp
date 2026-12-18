@@ -283,6 +283,7 @@
         save("thread", cache);
         scrollDown(false);
         if (!$("pane-log").hidden) loadLog();
+        if (!$("pane-visit").hidden) loadVisit();
       }
       openQ = data.open_question;
       save("openq", openQ);
@@ -453,8 +454,32 @@
       data = load("log", null);
       if (!data) { box.replaceChildren(el("p", "muted", "The log needs a connection the first time.")); return; }
     }
+    lastLog = data;
+    drawLog();
+  }
+
+  // Log filter: all, seizures (with "no seizures" days), or medicines and doses
+  const FILTERS = { all: () => true, seizure: (e) => e.kind === "seizure", med: (e) => e.kind === "med" || e.kind === "dose_event" };
+  let logFilter = load("filter", "all");
+  if (!FILTERS[logFilter]) logFilter = "all";
+  let lastLog = null;
+  for (const b of document.querySelectorAll(".seg-btn[data-filter]")) {
+    b.addEventListener("click", () => { logFilter = b.dataset.filter; save("filter", logFilter); markFilter(); drawLog(); });
+  }
+  function markFilter() {
+    for (const b of document.querySelectorAll(".seg-btn[data-filter]")) b.setAttribute("aria-pressed", String(b.dataset.filter === logFilter));
+  }
+  markFilter();
+
+  function drawLog() {
+    const box = $("log");
+    const data = lastLog;
+    if (!data) return;
+    const keep = FILTERS[logFilter];
     box.replaceChildren();
-    const group = (label, entries, cls) => {
+    const group = (label, all, cls) => {
+      const entries = all.filter(keep);
+      if (!entries.length) return;
       const sec = el("section", "day" + (cls ? " " + cls : ""));
       sec.appendChild(el("h3", "", label));
       const ul = el("ul", "entries");
@@ -476,14 +501,25 @@
     if (data.undated.length) group("No date yet", data.undated, "undated");
     for (const d of data.days) group(d.label, d.entries);
     if (!data.days.length && !data.undated.length) box.appendChild(el("p", "muted", "Nothing saved yet. Text Florence how the day went."));
+    else if (!box.childElementCount) box.appendChild(el("p", "muted", logFilter === "seizure" ? "No seizures saved." : "No medicines saved."));
   }
 
   // ---------------------------------------------------------------- visit
+  let visitDays = load("days", 28);
+  function markDays() {
+    for (const b of document.querySelectorAll(".seg-btn[data-days]")) b.setAttribute("aria-pressed", String(Number(b.dataset.days) === visitDays));
+  }
+  for (const b of document.querySelectorAll(".seg-btn[data-days]")) {
+    b.addEventListener("click", () => { visitDays = Number(b.dataset.days); save("days", visitDays); markDays(); loadVisit(); });
+  }
+  markDays();
+  $("btn-csv").href = api("/export.csv");
+
   async function loadVisit() {
     const box = $("visit");
     const status = $("visit-status");
     try {
-      const r = await fetch(api("/onepager"), { cache: "no-store" });
+      const r = await fetch(api(`/onepager?days=${visitDays}`), { cache: "no-store" });
       if (!r.ok) throw new Error();
       const html = await r.text();
       box.innerHTML = html; // rendered by the server with escaping on
@@ -519,21 +555,35 @@
     body.appendChild(el("p", "muted", "Only the part of each text behind this line is shown."));
   }
 
-  $("visit").addEventListener("click", (e) => { const n = e.target.closest(".has-src"); if (n) showSources(n); });
+  // A blank day on the strip opens Chat with the day typed in; she writes what happened and sends it herself.
+  function fillDay(n) {
+    showTab("chat");
+    $("box").value = n.dataset.fill;
+    grow();
+    $("box").focus();
+    $("box").setSelectionRange($("box").value.length, $("box").value.length);
+  }
+  $("visit").addEventListener("click", (e) => {
+    const f = e.target.closest(".op-day[data-fill]");
+    if (f) return fillDay(f);
+    const n = e.target.closest(".has-src");
+    if (n) showSources(n);
+  });
   $("visit").addEventListener("keydown", (e) => {
     if (e.key !== "Enter" && e.key !== " ") return;
+    const f = e.target.closest(".op-day[data-fill]");
+    if (f) { e.preventDefault(); return fillDay(f); }
     const n = e.target.closest(".has-src");
     if (n) { e.preventDefault(); showSources(n); }
   });
-  $("btn-refresh").addEventListener("click", loadVisit);
   $("btn-print").addEventListener("click", () => window.print());
   $("btn-share").addEventListener("click", async () => {
     const op = $("visit").querySelector(".onepager");
     if (!op || !op.dataset.share) return;
     const url = location.origin + op.dataset.share;
-    try { await navigator.clipboard.writeText(url); $("btn-share").textContent = "Link copied"; }
+    try { await navigator.clipboard.writeText(url); $("btn-share").textContent = "Copied"; }
     catch (e) { window.prompt("Read-only link to this page:", url); }
-    setTimeout(() => { $("btn-share").textContent = "Copy link"; }, 2000);
+    setTimeout(() => { $("btn-share").textContent = "Share"; }, 2000);
   });
 
   // ----------------------------------------------------------------- tabs
