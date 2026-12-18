@@ -68,3 +68,15 @@ def test_a_real_seizure_still_counts(chat, text):
 
 def test_history_words_never_silence_an_emergency():
     assert [g for g in gates.check("hes seizing right now, worse than last month") if g.kind == "emergency"]
+
+
+@pytest.mark.parametrize("text", ["was that a seizure?", "was that a seizure??", "is this a seizure?",
+                                  "was that a seizure or a tic", "how long is too long for a seizure"])
+def test_asking_whether_it_was_a_seizure_is_never_a_counted_seizure(chat, text):
+    chat.say(text)
+    assert not _counted(chat)
+
+
+def test_a_seizure_followed_by_a_question_still_counts(chat):
+    chat.say("he had a seizure at 3, should i call the dr?")
+    assert _counted(chat)

@@ -469,6 +469,11 @@ _ASKS_BACK = re.compile(r"\s*(?:was|is|were|are|did|does|do|could|can|would|shou
 _ONE_MORE = re.compile(r"\b(?:another|second|2nd|third|3rd|again|one\s+more)\b", re.I)
 
 
+_ASKS_IF_SEIZURE = re.compile(  # "was that a seizure?", "is this a seizure or a tic", "how long is too long for a seizure"
+    r"^\s*(?:(?:and|also|oh|ok|so|um+|wait)\s*,?\s+)?(?:was|is|were|could|did|does|do|can|would|what|how|why)\s+"
+    r"(?:that|this|it|those|these)\b[^.!]*\b(?:seizures?|sz)\b|^\s*how\s+long\s+is\s+too\s+long\b", re.I)
+
+
 def _refers_back(ctx: Ctx, it: dict) -> bool:
     """"aura before the seizure", "so sleepy after the seizure": likely about a seizure already saved that day, not a new one."""
     words = it.get("words") or ""
@@ -490,6 +495,9 @@ def _save_logs(ctx: Ctx, logs: list[dict]):
         elif it["kind"] == "seizure" and not it.get("zero") and not it.get("note_reason") and not it.get("ask") \
                 and it.get("certainty", "sure") == "sure" and _refers_back(ctx, it):
             it["certainty"], it["ask"] = "unsure", "backref"  # counted as possible until she says which
+        elif it["kind"] == "seizure" and not it.get("zero") and not it.get("note_reason") and not it.get("ask") \
+                and it.get("certainty", "sure") == "sure" and _ASKS_IF_SEIZURE.search(it.get("words") or ""):
+            it["certainty"] = "unsure"  # she is asking whether it was one: possible, never counted
         f = _fields_for_create(it)
         if f["kind"] == "seizure" and f.get("date_start"):
             if f.get("count_min") == 0 and f.get("scope") == "day":

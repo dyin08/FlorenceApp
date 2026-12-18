@@ -27,7 +27,7 @@ I built the deterministic core first: time, quantities, safety gates and storage
 
 ## Results: 2 of 45 should-not-act blind cases got a counted seizure
 
-On first scoring, 11 to 18 of 40 cases per blind set were fully right with the model, and 10 to 18 with rules only. One extra note fails a case. In set 5, matched counts were right 28 of 31 times. After the fixes, no should-not-act case counts a seizure, though those sets are no longer blind. On 100 hand-written clauses, the model gets all three labels right 91% of the time, against 68% for the cue lists. All 459 tests pass.
+On first scoring, 11 to 18 of 40 cases per blind set were fully right with the model, and 10 to 18 with rules only. One extra note fails a case. In set 5, matched counts were right 28 of 31 times. After the fixes, no should-not-act case counts a seizure, though those sets are no longer blind. On 100 hand-written clauses, the model gets all three labels right 91% of the time, against 68% for the cue lists. All 471 tests pass.
 
 ## Failure modes: unseen phrasing is the largest
 

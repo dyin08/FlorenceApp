@@ -56,7 +56,7 @@ Two README claims are false today: that a seizure needs Sam as its subject, and 
 - **First review (16 issues).** Most are taken: the agreement rule for seizures, one open question at a time, scoped zeros, corrections with history, her words on every line. Not taken: deferring the trained model and deferring offline, since both are core to the design. Cut: possible-repeat detection.
 - **Second review (12 points).** All 12 are now done. Point 12, verify from a clean checkout, closed with the fresh clone above.
 
-## Where it ended: 459 tests pass and no should-not-act case counts a seizure
+## Where it ended: 471 tests pass and no should-not-act case counts a seizure
 
 - **Review classes.** All 11 are fixed, each with a test. A promise test runs 448 texts in both modes.
 - **Fable plan review.** 6 more bugs fixed: two days in one text, "not sure if it was a seizure", "x3" shorthand, "help", "1 seizures" and the manifest colors. Also an emergency that left a second note, and a question back taken as a day answer.
