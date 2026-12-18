@@ -129,3 +129,10 @@ def test_thirteen_weeks_leave_out_weeks_before_the_first_text(page):
     weeks = p13["trend"]["weeks"]
     assert 4 < len(weeks) < 13 and p13["trend"]["starts"]
     assert all(w["count"] == "" for w in weeks if w["info_n"] == 0)
+
+
+def test_before_and_after_quotes_sleep_mood_and_eating(page):
+    before, after = page["p"]["comparisons"][0]["sides"]
+    said_after = [it["said"] for it in after["also"]]
+    assert "sleepier since the increase" in said_after and all(it["src"] for it in after["also"])
+    assert all(it["date"] for it in before["also"] + after["also"])

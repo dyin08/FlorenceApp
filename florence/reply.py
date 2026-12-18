@@ -104,14 +104,20 @@ def what_of(e: dict) -> str:
     if k == "dose_event":
         ev = e.get("dose_event") or "given"
         drug = ascii_fold(e.get("drug_text") or "medicine")
+        dj = e.get("dose_json") or {}
+        amount = dose_phrase({"amount": dj["amount"], "unit": dj.get("unit")}) \
+            if dj.get("amount") is not None and not dj.get("refuse") else ""  # the amount she typed, read back as typed
         if ev == "rescue":
-            return f"rescue medicine given ({drug})" if e.get("drug_text") else "rescue medicine given"
+            inside = ", ".join(x for x in (ascii_fold(e.get("drug_text") or ""), amount) if x)
+            return f"rescue medicine given ({inside})" if inside else "rescue medicine given"
         label = {"missed": "missed dose", "late": "late dose", "extra": "extra dose", "refused": "refused dose",
                  "vomited": "threw up dose", "given": "dose"}.get(ev, "dose")
-        return f"{label}: {drug}"
+        return f"{label}: {drug} {amount}".rstrip()
     if k == "med":
         drug = ascii_fold(e.get("drug_text") or "medicine")
-        dose = dose_phrase(e.get("dose_json")) if e.get("dose_json") and not (e["dose_json"] or {}).get("refuse") else ""
+        dj = e.get("dose_json") or {}
+        dose = dose_phrase(dj) if dj and not dj.get("refuse") else \
+            dose_phrase(dj).strip() if dj.get("refuse") == "no_number" and dj.get("per_day") else ""  # "2x daily": twice a day
         ch = e.get("med_change")
         head = {"start": f"started {drug}", "stop": f"stopped {drug}", "change": f"{drug} changed"}.get(ch, drug)
         s = f"{head} to {dose}" if dose and ch == "change" else (f"{head} {dose}" if dose else head)

@@ -21,7 +21,7 @@ To use a real phone on the same Wi-Fi, run `FLORENCE_HOST=0.0.0.0 python -m flor
 Checks:
 
 ```bash
-python -m pytest -q                                    # 341 tests, rules-only and model
+python -m pytest -q                                    # 351 tests, rules-only and model
 python evals/run_eval.py                               # 52 tuned end-to-end cases
 python evals/run_eval.py --file evals/holdout5.jsonl   # the latest blind set (also holdout to holdout4)
 python evals/run_eval.py --file evals/holdout5.jsonl --rules   # the same, without the model
@@ -51,8 +51,9 @@ The model files ship in `florence/model/` (22 MB). To retrain: `pip install -r r
 | `my friend's son had a seizure` | Kept as a note marked not counted. It never enters a total. |
 | `hes having a seizure right now its been 6 min` | The 911 reply goes out first. Filing still runs. |
 | `clobazam 10mg` | Asks: changed today, changed earlier, or was always 10mg |
+| `gave keppra 500mg at 8` | Reads back "dose: keppra 500 mg, 8 pm", the amount as she typed it |
 | Stop the server and send a text | It waits on the phone as "waiting to send" and files on reconnect. |
-| Visit tab | Four weeks of seizure days, where a day with no texts stays blank. Then the last seizure, the longest length she gave, and before and after the dose change. Tap any line to see the clause behind it. |
+| Visit tab | Four weeks of seizure days, where a day with no texts stays blank. Then the last seizure, the longest length she gave, and before and after the dose change, with her sleep, mood and eating texts on each side. Tap any line to see the clause behind it. |
 | **Seizures** or **Meds** on the Log tab | Only those entries. "No seizures" days stay in the Seizures view. |
 | Tap a dashed day on the Visit tab | Chat opens with the day typed in, like "sun nov 22: ". Dana writes what happened and sends it. |
 | **13 wk** on the Visit tab | The same page over 13 weeks. Weeks before her first text are left off, never drawn as zeros. |
@@ -79,7 +80,7 @@ Each blind set was scored once, before I read it. "Fully right" means every entr
 
 | Other check | Result |
 |---|---|
-| Unit and API tests | 341 pass, with the model and with rules only |
+| Unit and API tests | 351 pass, with the model and with rules only |
 | Red team, 108 attack texts | 11 bug classes found. All 11 fixed, each with a test |
 | Promise test, 448 texts in both modes | No crash, every quote is her text, every undated entry has a question, every counted seizure has a seizure word. It found 2 crashes, both fixed |
 | Replay of 6 weeks | 9 seizures before the dose change and 4 after, info on 11 and 13 of 14 days, 1 correction, 1 removal, 1 range |
@@ -106,7 +107,6 @@ Each blind set was scored once, before I read it. "Fully right" means every entr
 | Other children by name | Household names (Nora in the demo) are kept as notes. Any other first name before "had a seizure" is kept with its count and length, not counted, and Florence asks "was this Sam?" A name later in the sentence ("he said emma had one") is missed | A setup screen for household names |
 | Unseen phrasing | 11 to 18 of 40 blind cases fully right. In set 5, matched counts were right 28 of 31 times; the misses were extra entries and parts of day | Real opted-in texts for training |
 | Another language | "dos convulsiones" saves 1 seizure, not 2 | Refuse counts outside English |
-| Dose amounts in the readback | "gave keppra 500mg" reads back as "Dose: keppra" | Read the amount back |
 | Appointments | "his appointment is jan 5" is saved on last January 5, and "next tuesday" on a Thursday is saved as two days ago. Neither sets the visit date | Set the visit date by text |
 | An aura before a seizure | "aura before the seizure" can count one more seizure | An aura label in the reader |
 | After-effects | "he was so sleepy for an hour after" is filed under Sleep, not with the seizure | Link after-effects to the seizure before them |

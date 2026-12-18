@@ -426,6 +426,7 @@ body.shared { padding: 16px; }
   .op-table td { padding: 1.5pt 6pt 1.5pt 0; border-bottom: 1px solid var(--line); }
   .op-table tr { break-inside: avoid; }
   .op-continuation { break-before: page; }
+  .op-also { font-size: 8pt; margin-top: 0; }
   .op-trend.long .op-day { min-height: 11pt; }
   .op-trend.long .op-week { margin-bottom: 1pt; }
   .op-trend .op-muted { display: none; }
@@ -460,3 +461,5 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 }
 .log-bar { position: sticky; top: -16px; z-index: 2; max-width: 640px; margin: -16px auto 0; padding: 12px 0 8px; background: var(--bg); }
 #pane-log .day h3 { top: 63px; }
+.op-also { display: block; margin-top: 2px; font-weight: 400; font-size: 14px; color: var(--muted); }
+.op-also .op-quote { color: var(--ink); }

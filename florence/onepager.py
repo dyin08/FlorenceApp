@@ -16,6 +16,7 @@ MAX_SIDE = 14
 MIN_SIDE = 7
 MIN_COVERAGE = 0.7
 FIRST_SHEET_SEIZURES = 6
+SIDE_EFFECT_KINDS = {"sleep", "mood_behavior", "food"}  # what a neurologist asks about after a dose change
 
 
 def _d(s: str | None) -> date | None:
@@ -372,8 +373,13 @@ def build(conn, fam, now: datetime, window_days: int = WINDOW_DAYS) -> dict:
         for label, (x0, x1) in (("before", (b0, b1)), ("after", (a0, a1))):
             ds = side_days[label]
             info = sum(1 for d in ds if st[d] != "no_info")
+            fx = sorted((e for e in allrows if e["kind"] in SIDE_EFFECT_KINDS and not e.get("note_reason")
+                         and e["precision"] != "undated" and x0 <= _d(e["date_start"]) <= x1),
+                        key=lambda e: (e["date_start"], e["entry_id"]), reverse=True)
             sides.append({"label": f"{n} days {label} ({fmt_range(x0, x1)})", "count": tally_text(tally(seizures, x0, x1)),
-                          "info": f"info on {info} of {n} days", "coverage": info / n})
+                          "info": f"info on {info} of {n} days", "coverage": info / n,
+                          "also": [{"said": ascii_fold(e.get("words") or ""), "date": fmt_day(_d(e["date_start"])), "src": src(e)}
+                                   for e in fx[:3]], "also_more": max(0, len(fx) - 3)})
         comp["sides"] = sides
         comp["note"] = (f"{fmt_day(cd)} itself is left out."
                         if all(s["coverage"] >= MIN_COVERAGE for s in sides)
@@ -424,8 +430,8 @@ def build(conn, fam, now: datetime, window_days: int = WINDOW_DAYS) -> dict:
             continue
         es.sort(key=lambda e: e["date_start"], reverse=True)
         items = [{"date": fmt_day(_d(e["date_start"])) + (", corrected" if e["entry_id"] in corrected_ids else ""),
-                  "said": ascii_fold(e.get("words") or ""), "src": src(e)} for e in es[:4]]
-        other.append({"label": label, "n": len(es), "quotes": items, "more": max(0, len(es) - 4)})
+                  "said": ascii_fold(e.get("words") or ""), "src": src(e)} for e in es[:3]]
+        other.append({"label": label, "n": len(es), "quotes": items, "more": max(0, len(es) - 3)})
 
     questions = [{"said": ascii_fold(e.get("words") or ""), "src": src(e)} for e in allrows
                  if e["kind"] == "doctor_question" and (e["precision"] == "undated" or _d(e["date_start"]) >= start)]

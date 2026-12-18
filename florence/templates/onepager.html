@@ -47,7 +47,8 @@
     <h2>Before and after the {{ c.title }}</h2>
     {% if c.sides %}
     <dl class="op-compare">
-      {% for s in c.sides %}<div class="op-line"><dt>{{ s.label }}</dt><dd>{{ s.count }} seizures reported · {{ s.info }}</dd></div>{% endfor %}
+      {% for s in c.sides %}<div class="op-line"><dt>{{ s.label }}</dt><dd>{{ s.count }} seizures reported · {{ s.info }}{% if s.also %}
+        <span class="op-also">Sleep, mood, eating: {% for it in s.also %}<span class="has-src op-quote" tabindex="0" role="button" data-src='{{ it.src|tojson }}'>"{{ it.said }}" ({{ it.date }})</span>{% if not loop.last %} · {% endif %}{% endfor %}{% if s.also_more %} · {{ s.also_more }} more{% endif %}</span>{% endif %}</dd></div>{% endfor %}
     </dl>
     {% endif %}
     <p class="op-muted">{{ c.note }}</p>
@@ -94,12 +95,6 @@
     {% else %}<p class="op-muted">None saved.</p>{% endif %}
   </section>
 
-  {% if p.undated %}
-  <section class="op-block">
-    <h2>No date given <span class="op-tag">not counted</span></h2>
-    <ul class="op-undated">{% for u in p.undated %}<li class="has-src" tabindex="0" role="button" data-src='{{ u.src|tojson }}'>{{ u.kind }}: "{{ u.said }}"</li>{% endfor %}</ul>
-  </section>
-  {% endif %}
 
   <footer class="op-foot screen-only">Tap a line to see her texts.</footer>
 
@@ -117,6 +112,12 @@
       {% endfor %}
       </tbody>
     </table>
+  </section>
+  {% endif %}
+  {% if p.undated %}
+  <section class="op-block">
+    <h2>No date given <span class="op-tag">not counted</span></h2>
+    <ul class="op-undated">{% for u in p.undated %}<li class="has-src" tabindex="0" role="button" data-src='{{ u.src|tojson }}'>{{ u.kind }}: "{{ u.said }}"</li>{% endfor %}</ul>
   </section>
   {% endif %}
 </article>

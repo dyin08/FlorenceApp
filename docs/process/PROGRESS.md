@@ -56,10 +56,10 @@ Two README claims are false today: that a seizure needs Sam as its subject, and 
 - **First review (16 issues).** Most are taken: the agreement rule for seizures, one open question at a time, scoped zeros, corrections with history, her words on every line. Not taken: deferring the trained model and deferring offline, since both are core to the design. Cut: possible-repeat detection.
 - **Second review (12 points).** All 12 are now done. Point 12, verify from a clean checkout, closed with the fresh clone above.
 
-## Where it ended: 341 tests pass and no should-not-act case counts a seizure
+## Where it ended: 351 tests pass and no should-not-act case counts a seizure
 
 - **Review classes.** All 11 are fixed, each with a test. A promise test runs 448 texts in both modes.
 - **Fable plan review.** 6 more bugs fixed: two days in one text, "not sure if it was a seizure", "x3" shorthand, "help", "1 seizures" and the manifest colors. Also an emergency that left a second note, and a question back taken as a day answer.
 - **UI.** Five research agents and three audits. Receipts are one bubble, answer chips sit on her side, the thread stays at the bottom, the fix sheet scrolls inside itself, and the Visit page prints on one letter page.
-- **Visit page.** 4 or 13 weeks of seizure days, the last seizure, the longest length given, days with 3 or more, and time of day. A blank day opens Chat with the day typed in. CSV export of every entry.
+- **Visit page.** 4 or 13 weeks of seizure days, the last seizure, the longest length given, days with 3 or more, and time of day. A blank day opens Chat with the day typed in. CSV export of every entry. Sleep, mood and eating texts on each side of a dose change. Dose amounts read back. A Log filter for seizures or medicines.
 - **Evals after fixes.** Blind sets 37, 36, 37, 38 and 19 of 40. Tuned cases 52 of 52. 0 counted seizures on should-not-act cases.

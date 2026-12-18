@@ -273,3 +273,12 @@ def test_a_filled_blank_day_lands_on_that_day(chat, text, count):
     es = chat.entries("seizure")
     day = "2026-11-21" if "nov 21" in text else "2026-12-14"
     assert len(es) == 1 and es[0]["count_min"] == count and es[0]["date_start"] == day
+
+
+@pytest.mark.parametrize("text,said", [("gave keppra 500mg at 8", "dose: keppra 500 mg, 8 pm"),
+                                       ("gave 5mg clobazam tonight", "dose: clobazam 5 mg"),
+                                       ("keppra 2x daily", "keppra twice a day (not confirmed)"),
+                                       ("missed his 8pm keppra", "missed dose: keppra, 8 pm")])
+def test_the_readback_keeps_the_amount_she_typed(chat, text, said):
+    out = chat.say(text, minutes=0)
+    assert said in out[0]
