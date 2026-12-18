@@ -463,6 +463,22 @@ def _is_repeat(ctx: Ctx, it: dict) -> bool:
     return False
 
 
+_BACKREF = re.compile(r"\b(?:before|after|since|during|following)\s+(?:the|his|her|that|this)\s+(?:seizure|episode)\b|\baura\b", re.I)
+_BACKREF_AFTER = re.compile(r"\b(?:after|since|following)\s+(?:the|his|her|that|this)\s+(?:seizure|episode)\b", re.I)
+_ASKS_BACK = re.compile(r"\s*(?:was|is|were|are|did|does|do|could|can|would|should|what|why|how|when)\b", re.I)  # "was that a focal seizure?"
+_ONE_MORE = re.compile(r"\b(?:another|second|2nd|third|3rd|again|one\s+more)\b", re.I)
+
+
+def _refers_back(ctx: Ctx, it: dict) -> bool:
+    """"aura before the seizure", "so sleepy after the seizure": likely about a seizure already saved that day, not a new one."""
+    words = it.get("words") or ""
+    day = (it.get("fields") or {}).get("date_start")
+    if not day or _ONE_MORE.search(words) or not (_BACKREF.search(words) or _ASKS_BACK.match(words)):
+        return False
+    return any(e.get("count_min") != 0 and e["precision"] != "undated" and e.get("certainty") != "unsure" and not e.get("note_reason")
+               for e in record.active_entries(ctx.conn, ctx.fid, ["seizure"], day, day))
+
+
 def _save_logs(ctx: Ctx, logs: list[dict]):
     conn = ctx.conn
     created: list[tuple[int, dict]] = []
@@ -471,6 +487,9 @@ def _save_logs(ctx: Ctx, logs: list[dict]):
         if it["kind"] == "seizure" and not it.get("zero") and not it.get("note_reason") \
                 and it.get("certainty", "sure") == "sure" and _is_repeat(ctx, it):
             it["certainty"], it["ask"] = "unsure", "repeat"  # "sam had a seizure", sent twice
+        elif it["kind"] == "seizure" and not it.get("zero") and not it.get("note_reason") and not it.get("ask") \
+                and it.get("certainty", "sure") == "sure" and _refers_back(ctx, it):
+            it["certainty"], it["ask"] = "unsure", "backref"  # counted as possible until she says which
         f = _fields_for_create(it)
         if f["kind"] == "seizure" and f.get("date_start"):
             if f.get("count_min") == 0 and f.get("scope") == "day":
@@ -527,6 +546,16 @@ def _save_logs(ctx: Ctx, logs: list[dict]):
                     [{"id": "same", "label": "the same one"}, {"id": "another", "label": "another one"}],
                     {"same": {"op": "retract_many", "entries": [[eid, e["head_rev"]]]},
                      "another": {"op": "set", "fields": {"certainty": "sure"}}, "x": {"op": "nothing"}},
+                    entry_id=eid, entry_rev=e["head_rev"])
+        elif ask == "backref":
+            another = {"certainty": "sure"}
+            if _BACKREF_AFTER.search(e.get("words") or ""):  # a length said about what came after is not the seizure's length
+                another.update({"duration_s": None, "duration_max_s": None, "duration_bound": None, "duration_approx": 0,
+                                "duration_text": None})
+            ctx.ask("backref", f"i already have a seizure saved for {reply.day_of(e, ctx.today)}. is this about that one, or another one?",
+                    [{"id": "same", "label": "that one"}, {"id": "another", "label": "another one"}],
+                    {"same": {"op": "set", "fields": {"kind": "note", "certainty": "sure", "note_reason": None}},
+                     "another": {"op": "set", "fields": another}, "x": {"op": "nothing"}},
                     entry_id=eid, entry_rev=e["head_rev"])
         elif ask == "was_it_child":
             child = ctx.fam["child_name"].lower()
@@ -707,14 +736,22 @@ _DURATION_KEYS = ("duration_s", "duration_max_s", "duration_bound", "duration_ap
 
 def _length_fields(value) -> dict | None:
     """Her typed length ("about 2 min") in the same shape the reader stores; empty clears it; None if unreadable."""
-    from .quantities import parse_duration
+    from .quantities import find_durations, parse_duration
+    if value is not None and not isinstance(value, str):
+        return None
     text = str(value or "").strip()
     if not text:
         return {"duration_s": None, "duration_max_s": None, "duration_bound": None, "duration_approx": 0, "duration_text": None}
-    if len(text) > 60:
+    if len(text) > 60 or text.startswith("-"):
         return None
     dur = parse_duration(text)
     if dur is None or dur.vague or (dur.seconds is None and dur.max_seconds is None):
+        return None
+    # one length and nothing else: "2 min, no wait, 10 min" or "10 min ago" would store words the number does not match
+    rest = text.lower().replace((dur.text or "").lower(), " ", 1)
+    if len(find_durations(text)) != 1 or not re.fullmatch(
+            r"\s*(?:about|around|roughly|approx(?:imately)?|maybe|almost|nearly|just|under|over|less\s+than|more\s+than|at\s+least|~|<|>)?\s*",
+            rest):
         return None
     return {"duration_s": None if dur.bound else dur.seconds,
             "duration_max_s": dur.seconds if dur.bound == "max" else dur.max_seconds, "duration_bound": dur.bound,
@@ -747,6 +784,8 @@ def apply_edit(db: DB, fam, entry_id: int, rev: int, action: str, value=None) ->
         hand = None  # length/time: checked before a changeset exists, so a refusal leaves nothing behind
         if action == "length":
             if before["kind"] != "seizure":
+                return {"ok": False, "error": "not_seizure"}
+            if before.get("count_min") == 0:
                 return {"ok": False, "error": "not_seizure"}
             hand = _length_fields(value)
             if hand is None:

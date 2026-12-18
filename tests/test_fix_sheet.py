@@ -127,3 +127,12 @@ def test_hand_edit_of_length_sends_no_alert(client):
     new = msgs[n0:]
     assert len(new) == 1 and "911" not in (new[0].get("body") or "")
     assert client.get(f"/api/f/{client.token}/onepager").status_code == 200
+
+
+def test_a_hand_length_is_one_plain_length_or_nothing():
+    from florence.turns import _length_fields
+    for bad in ("2 min, no wait, 10 min", "10 min ago", "1e9 min", "-2 min", ["2 min"], 5):
+        assert _length_fields(bad) is None, bad
+    assert _length_fields("about 2 min")["duration_s"] == 120
+    assert _length_fields("under a minute")["duration_bound"] == "max"
+    assert _length_fields("5 min 30 sec")["duration_s"] == 330

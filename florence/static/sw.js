@@ -1,5 +1,5 @@
 /* Keeps the app shell on the phone so it opens with no signal. Data is cached by the app itself. */
-const V = "florence-v14";
+const V = "florence-v15";
 const SHELL = ["/static/style.css", "/static/app.js", "/static/page.js", "/manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {

@@ -473,6 +473,19 @@ body.shared { padding: 16px; }
   .print-only { display: inline; }
 }
 
+/* ------------------------------------------------------------- compact lists */
+.more-btn { display: block; width: 100%; min-height: 44px; margin-top: 8px; padding: 8px 12px; border: 1px solid var(--line);
+  border-radius: 12px; background: transparent; color: var(--primary); font: inherit; font-size: 14px; font-weight: 600;
+  text-align: center; cursor: pointer; }
+.more-btn:hover { background: var(--primary-soft); }
+@media screen {
+  .clip:not(.open) .op-extra { display: none; }
+  .onepager:not(.sz-open) .op-continuation { display: none; }
+  .day:not(.open) .extra { display: none; }
+  #log:not(.all) .day.old { display: none; }
+}
+@media print { .more-btn { display: none; } }
+
 /* ------------------------------------------------------------- reading */
 .entry-text::first-letter, .entry-line::first-letter, .card-line::first-letter { text-transform: uppercase; }
 .zero .card-kind { --k: transparent; }

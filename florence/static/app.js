@@ -497,6 +497,9 @@
   }
   markFilter();
 
+  const DAY_CAP = 4, DAYS_CAP = 7;   // the rest sits behind "+ N more"
+  const openDays = new Set();
+  let logAll = false;
   function drawLog() {
     const box = $("log");
     const data = lastLog;
@@ -522,10 +525,31 @@
         ul.appendChild(li);
       }
       sec.appendChild(ul);
+      if (entries.length > DAY_CAP + 1) {
+        [...ul.children].slice(DAY_CAP).forEach((li) => li.classList.add("extra"));
+        if (openDays.has(label)) sec.classList.add("open");
+        const more = el("button", "more-btn", sec.classList.contains("open") ? "Show less" : `+ ${entries.length - DAY_CAP} more`);
+        more.type = "button";
+        more.addEventListener("click", () => {
+          const open = sec.classList.toggle("open");
+          if (open) openDays.add(label); else openDays.delete(label);
+          more.textContent = open ? "Show less" : `+ ${entries.length - DAY_CAP} more`;
+        });
+        sec.appendChild(more);
+      }
+      if (!cls && ++shown > DAYS_CAP) sec.classList.add("old");
       box.appendChild(sec);
     };
+    let shown = 0;
     if (data.undated.length) group("No date yet", data.undated, "undated");
     for (const d of data.days) group(d.label, d.entries);
+    box.classList.toggle("all", logAll);
+    if (shown > DAYS_CAP) {
+      const older = el("button", "more-btn", logAll ? "Show fewer days" : `+ ${shown - DAYS_CAP} earlier days`);
+      older.type = "button";
+      older.addEventListener("click", () => { logAll = !logAll; drawLog(); });
+      box.appendChild(older);
+    }
     if (!data.days.length && !data.undated.length) box.appendChild(el("p", "muted", "Nothing saved yet. Text Florence how the day went."));
     else if (!box.childElementCount) box.appendChild(el("p", "muted", logFilter === "seizure" ? "No seizures saved." : "No medicines saved."));
   }
@@ -590,6 +614,13 @@
     $("box").setSelectionRange($("box").value.length, $("box").value.length);
   }
   $("visit").addEventListener("click", (e) => {
+    const m = e.target.closest(".more-btn");
+    if (m) {
+      const open = m.closest(".clip").classList.toggle("open");
+      if (m.dataset.more === "sz") m.closest(".onepager").classList.toggle("sz-open", open);
+      m.textContent = open ? "Show less" : m.dataset.label;
+      return;
+    }
     const f = e.target.closest(".op-day[data-fill]");
     if (f) return fillDay(f);
     const n = e.target.closest(".has-src");

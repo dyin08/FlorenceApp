@@ -233,14 +233,18 @@ def last_seizure(seizures: list[dict], today: date) -> dict:
 # Nothing here maps to a clinical class. The page groups and quotes the exact phrases she typed.
 _DESCRIBED = re.compile(
     r"\b(?:staring spells?|star(?:ing|ed)(?: off| into space)?|blank(?:ed)? out|blank stare|zon(?:ed|ing) out|"
-    r"shaking|shook|shaky|jerk(?:ing|ed|s|y)?|twitch(?:ing|ed|es)?|stiff(?:ened|ening)?|rigid|went limp|limp|"
+    r"shaking|shook|jerk(?:ing|ed|s|y)?|twitch(?:ing|ed|es)?|stiff(?:ened|ening)?(?!\s+neck)|rigid|went limp|"
     r"eyes? (?:fluttering|fluttered|rolling(?: back)?|rolled(?: back)?)|eye rolling|lip smacking|drool(?:ing|ed)?|"
-    r"drop (?:seizure|attack)s?|tonic[- ]clonic|grand mal|petit mal|absence|focal|myoclonic|atonic|"
+    r"drop (?:seizure|attack)s?|tonic[- ]clonic|grand mal|petit mal|"
     r"convuls(?:ions?|ing|ed)|unresponsive|not responding)\b", re.I)
-_NEGATED = re.compile(r"\b(?:no|not|without|wasn'?t|didn'?t|never)\s+(?:\w+\s+){0,2}$", re.I)
+_NEGATED = re.compile(r"\b(?:no|not|without|wasn'?t|didn'?t|doesn'?t|isn'?t|don'?t|aren'?t|never|nothing\s+like|hardly|stopped)"
+                      r"\s+(?:\w+\s+){0,2}$", re.I)
+# her question, the doctor's words, or someone else: not a description of his seizure
+_NOT_HIS = re.compile(r"\?\s*$|\b(?:dr|doctor|neuro(?:logist)?|nurse|teacher|sister|brother|i\s+was|from\s+the)\b", re.I)
 _AFTER = re.compile(
-    r"\b(?:after(?:wards?)?(?=\s*(?:$|[.,;!?]))|after (?:the |his |her |that |each |every )?(?:seizures?|episodes?|it|that)\b|"
-    r"post[- ]?ictal)", re.I)
+    r"\b(?:after(?:wards?)?(?=\s*(?:$|[.,;!?]))|afterwards?\b|after (?:the|his|her|each|every|that) (?:seizure|episode)\b|"
+    r"after it,? (?:he|she)\b|post[- ]?ictal)", re.I)
+_AFTER_NOT = re.compile(r"\b(?:seiz\w*|episode|another|had\s+one)\b", re.I)
 SAME_DAY_KINDS = {"illness", "sleep", "mood_behavior", "food"}
 
 
@@ -249,14 +253,16 @@ def described(es: list[dict]) -> tuple[dict, int]:
     groups: dict[str, list[dict]] = {}
     none = 0
     for e in es:
-        text = ascii_fold(e.get("words") or "")
         found = []
-        for m in _DESCRIBED.finditer(text):
-            if _NEGATED.search(text[:m.start()]):
+        for text in re.split(r"(?<=[.?!])\s+", ascii_fold(e.get("words") or "")):
+            if _NOT_HIS.search(text):
                 continue
-            k = " ".join(m.group(0).lower().split())
-            if k not in found:
-                found.append(k)
+            for m in _DESCRIBED.finditer(text):
+                if _NEGATED.search(text[:m.start()]):
+                    continue
+                k = " ".join(m.group(0).lower().split())
+                if k not in found:
+                    found.append(k)
         if not found:
             none += 1
         for k in found:
@@ -270,9 +276,14 @@ def after_clause(text: str) -> str | None:
     if not m:
         return None
     a = max(text.rfind(c, 0, m.start()) for c in ".,;!?") + 1
-    ends = [i for i in (text.find(c, m.end()) for c in ".,;!?") if i != -1]
-    clause = text[a:min(ends) if ends else len(text)].strip()
-    return re.sub(r"^(?:and|then|but)\s+", "", clause, flags=re.I) or None
+    ends = [i for i in (text.find(c, m.end()) for c in ".;!?\n") if i != -1]
+    b = min(ends) if ends else len(text)
+    clause = re.sub(r"^(?:and|then|but)\s+", "", text[a:b].strip(), flags=re.I)
+    # a question, the doctor's words, "before and after", or another seizure named after the cue: not an after-effect
+    if text[b:b + 1] == "?" or _NOT_HIS.search(clause) or _AFTER_NOT.search(text[m.end():b]) \
+            or re.search(r"\bbefore\s+and\s+$", text[:m.start()], re.I) or len(clause.split()) < 3:
+        return None
+    return clause
 
 
 # -------------------------------------------------------------------- build
@@ -359,12 +370,13 @@ def build(conn, fam, now: datetime, window_days: int = WINDOW_DAYS) -> dict:
         ranked = sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0]))
         glance.append({"label": "Described as",
                        "value": ", ".join(f"\"{k}\" {len(v)}" for k, v in ranked[:5])
+                                + (f", {len(ranked) - 5} more" if len(ranked) > 5 else "")
                                 + (f", {undescribed} not described" if undescribed else ""),
                        "src": [s for _, v in ranked for e in v for s in src(e)]})
-    seizure_days = {e["date_start"] for e in positives}
+    seizure_days = {e["date_start"] for e in lengths}  # sure reports only: a possible seizure feeds nothing here
     afters, seen_after = [], set()
     for e in sorted(win_all, key=lambda e: (e["date_start"], e["entry_id"]), reverse=True):
-        if e.get("note_reason") or e["date_start"] not in seizure_days:
+        if e.get("note_reason") or e.get("certainty") == "unsure" or e["date_start"] not in seizure_days:
             continue
         if e["kind"] != "seizure" and e["kind"] not in SAME_DAY_KINDS and e["kind"] != "note":
             continue

@@ -72,3 +72,21 @@ def test_seizure_with_appointment_still_saves_seizure(db):
     c.say("he had a seizure at lunch, neuro appt is jan 5")
     sz = c.entries("seizure")
     assert len(sz) == 1 and sz[0]["date_start"] == "2026-12-17" and sz[0]["count_min"] == 1
+
+
+def test_a_seizure_in_the_same_text_never_takes_the_appointment_day(db):
+    c = Chat(db)
+    c.say("his appt is jan 5 at 2pm and he had 3 seizures")
+    assert _visit(c)[0] == "2027-01-05"
+    sz = [e for e in c.entries() if e["kind"] == "seizure"]
+    assert len(sz) == 1 and sz[0]["precision"] == "undated" and sz[0]["date_start"] is None
+    assert c.open_q() is not None  # she is asked the day; nothing lands on last January
+
+
+def test_past_tense_negation_wrong_year_and_bare_time_do_not_set_it(db):
+    c = Chat(db)
+    for text in ("his appointment was dec 1", "appointment is not jan 5 anymore", "his appointment is jan 5 2028", "appt is at 3pm"):
+        c.say(text)
+        assert _visit(c) == (None, None), text
+    c.say("his appointment was moved to jan 5")
+    assert _visit(c)[0] == "2027-01-05"

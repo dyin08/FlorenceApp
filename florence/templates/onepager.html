@@ -20,15 +20,16 @@
     {% endfor %}
   </section>
 
-  <section class="op-block">
+  <section class="op-block clip">
     <h2>At a glance</h2>
     <dl class="op-glance">
       {% for g in p.glance %}
-      <div class="op-line{% if g.src %} has-src{% endif %}" {% if g.src %}tabindex="0" role="button" data-src='{{ g.src|tojson }}'{% endif %}>
+      <div class="op-line{% if g.src %} has-src{% endif %}{% if loop.index > 6 %} op-extra{% endif %}" {% if g.src %}tabindex="0" role="button" data-src='{{ g.src|tojson }}'{% endif %}>
         <dt>{{ g.label }}</dt><dd{% if g.value.startswith("none reported") or g.value.startswith("not ") %} class="op-nil"{% endif %}>{{ g.value }}</dd>
       </div>
       {% endfor %}
     </dl>
+    {% if p.glance|length > 6 %}<button type="button" class="more-btn screen-only" data-more="1" data-label="+ {{ p.glance|length - 6 }} more">+ {{ p.glance|length - 6 }} more</button>{% endif %}
   </section>
 
   <section class="op-block">
@@ -59,31 +60,33 @@
   </section>
   {% endfor %}
 
-  <section class="op-block">
+  <section class="op-block clip">
     <h2>Seizures</h2>
     {% if p.seizures %}
     <table class="op-table">
       <thead><tr><th>Date</th><th>Time</th><th>Length</th><th>What {{ p.parent }} said</th></tr></thead>
       <tbody>
       {% for s in p.seizures %}
-      <tr class="has-src" tabindex="0" role="button" data-src='{{ s.src|tojson }}'>
+      <tr class="has-src{% if loop.index > 5 %} op-extra{% endif %}" tabindex="0" role="button" data-src='{{ s.src|tojson }}'>
         <td>{{ s.date }}</td><td>{{ s.time }}</td><td>{{ s.length }}</td>
         <td>"{{ s.said }}"{% if s.notes %}<span class="op-notes"> · {{ s.notes|join(" · ") }}</span>{% endif %}{% if s.same_day %}<span class="op-same">Also that day: {% for o in s.same_day %}"{{ o.said }}"{% if not loop.last %} · {% endif %}{% endfor %}</span>{% endif %}</td>
       </tr>
       {% endfor %}
       </tbody>
     </table>
-    {% if p.seizures_more %}<p class="op-muted">+ {{ p.seizures_more|length }} more on the continuation page</p>{% endif %}
+    {% if p.seizures_more %}<p class="op-muted print-only">+ {{ p.seizures_more|length }} more on the continuation page</p>{% endif %}
+    {% set sz_hidden = ([p.seizures|length - 5, 0]|max) + p.seizures_more|length %}
+    {% if sz_hidden %}<button type="button" class="more-btn screen-only" data-more="sz" data-label="+ {{ sz_hidden }} more">+ {{ sz_hidden }} more</button>{% endif %}
     {% else %}<p class="op-muted">None reported.</p>{% endif %}
     {% for c in p.corrected %}<p class="op-corrected">Corrected: {{ c }}</p>{% endfor %}
   </section>
 
   {% if p.other %}
-  <section class="op-block">
+  <section class="op-block clip">
     <h2>Also mentioned</h2>
     <div class="op-other">
       {% for o in p.other %}
-      <div class="op-group">
+      <div class="op-group{% if loop.index > 2 %} op-extra{% endif %}">
         <h3 class="op-group-head">{{ o.label }}{% if o.more %}<span class="print-only"> ({{ o.n }})</span>{% endif %}</h3>
         <ul class="op-quotes">
           {% for it in o.quotes %}<li class="has-src" tabindex="0" role="button" data-src='{{ it.src|tojson }}'><span class="op-qdate">{{ it.date }}</span><span class="op-qtext">"{{ it.said }}"{% if it.corrected %}<span class="op-notes"> · corrected</span>{% endif %}</span></li>{% endfor %}
@@ -92,13 +95,15 @@
       </div>
       {% endfor %}
     </div>
+    {% if p.other|length > 2 %}<button type="button" class="more-btn screen-only" data-more="1" data-label="+ {{ p.other|length - 2 }} more topics">+ {{ p.other|length - 2 }} more topics</button>{% endif %}
   </section>
   {% endif %}
 
-  <section class="op-block">
+  <section class="op-block clip">
     <h2>{{ p.parent }}'s questions</h2>
     {% if p.questions %}
-    <ol class="op-questions">{% for q in p.questions %}<li class="has-src" tabindex="0" role="button" data-src='{{ q.src|tojson }}'>"{{ q.said }}"</li>{% endfor %}</ol>
+    <ol class="op-questions">{% for q in p.questions %}<li class="has-src{% if loop.index > 3 %} op-extra{% endif %}" tabindex="0" role="button" data-src='{{ q.src|tojson }}'>"{{ q.said }}"</li>{% endfor %}</ol>
+    {% if p.questions|length > 3 %}<button type="button" class="more-btn screen-only" data-more="1" data-label="+ {{ p.questions|length - 3 }} more">+ {{ p.questions|length - 3 }} more</button>{% endif %}
     {% else %}<p class="op-muted">None saved.</p>{% endif %}
   </section>
 

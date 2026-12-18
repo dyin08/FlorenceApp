@@ -177,3 +177,24 @@ def test_also_mentioned_keeps_the_rest_reachable(page):
     assert bool(sleep["more_src"]) == bool(sleep["more"])
     falls = next(o for o in page["p"]["other"] if o["label"] == "Falls")
     assert falls["quotes"][0]["corrected"] is True and falls["quotes"][0]["date"] == "Dec 10"
+
+
+def test_described_as_skips_questions_denials_and_other_people():
+    from florence.onepager import described
+    for text in ("was that a focal seizure?", "dr said they are absence seizures", "absence of seizures for a week",
+                 "stiff neck from sleeping", "his sister was shaking", "doesnt seem stiff", "isn't jerking anymore",
+                 "hardly any shaking", "he stopped shaking", "limp from the fall"):
+        groups, none = described([{"words": text}])
+        assert groups == {} and none == 1, text
+    groups, _ = described([{"words": "he went stiff and was shaking"}])
+    assert set(groups) == {"stiff", "shaking"}
+
+
+def test_after_clause_never_quotes_what_came_before_or_a_question():
+    from florence.onepager import after_clause
+    for text in ("after that he had a seizure at 5pm", "he had a seizure after it got hot", "after it started he was shaking",
+                 "seizure after seizure all morning", "dr says after it he should rest", "what happens after?", "before and after",
+                 "after the seizure he had another seizure"):
+        assert after_clause(text) is None, text
+    assert after_clause("after the seizure he was tired, confused, and sleepy") == "after the seizure he was tired, confused, and sleepy"
+    assert after_clause("afterwards he slept 2 hours") == "afterwards he slept 2 hours"

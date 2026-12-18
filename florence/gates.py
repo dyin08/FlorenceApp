@@ -15,29 +15,47 @@ from .quantities import find_durations
 
 _I = re.I
 
+_N5 = r"(?:[5-9]|[1-9]\d|five|six|seven|eight|nine|ten|fifteen|twenty)"
+_MINS = r"(?:min|mins|minute|minutes)"
+_SZ = r"(?:seiz|sez|siez|seis)\w*"
+_QUAL = r"(?:over\s+|almost\s+|like\s+|about\s+|more\s+than\s+|nearly\s+|at\s+least\s+)?"
+_NOT_FIT = r"(?!\s+(?:crying|talking|asking|whining|eating|playing|laughing|complaining|singing|running|arguing))"
 _ONGOING = re.compile(
-    r"\b(?:still\s+(?:seizing|shaking|jerking|going|having\s+(?:it|one|a\s+seizure)|convulsing|twitching|stiff|not\s+breathing)|"
-    r"won'?t\s+stop|wont\s+stop|can'?t\s+(?:stop|get\s+it\s+to\s+stop)|isn'?t\s+stopping|is\s+not\s+stopping|not\s+stopping|"
+    r"\b(?:still\s+(?:seizing|shaking|jerking|going|having\s+(?:it|one|a\s+seizure)|convulsing|twitching|stiff|not\s+breathing|happening|" + _SZ + r")|"
+    + _SZ + r"\s+(?:is\s+)?(?:still|not\s+stop+ing)|"
+    r"won'?t\s+stop" + _NOT_FIT + r"|can'?t\s+(?:stop|get\s+it\s+to\s+stop)|isn'?t\s+stop+ing|is\s+not\s+stop+ing|not\s+stop+ing|"
     r"keeps?\s+(?:seizing|having\s+(?:them|seizures))|back\s+to\s+back|one\s+after\s+(?:another|the\s+other)|"
-    r"another\s+one\s+already|(?:is|he'?s|hes)\s+(?:seizing|having\s+(?:a|one|another)|convulsing)\s*(?:now|right\s+now|rn)?|"
+    r"another\s+one\s+(?:already|right\s+after)|(?:seizures?|sz|episodes?|ones?)\s+in\s+a\s+row|seizures?\s+after\s+seizures?|"
+    r"(?:they|seizures)\s+keep\s+coming|"
+    r"(?:is|he'?s|hes)\s+(?:seizing|having\s+(?:a|one|another)|convulsing)\s*(?:now|right\s+now|rn)?|"
+    r"having\s+(?:a\s+seizure|one|another(?:\s+one)?)\s+(?:now|rn|right\s+now)|(?<!no\s)(?:seizure|sz)\s+(?:right\s+now|rn)|"
     r"happening\s+(?:now|right\s+now)|seizing\s+(?:now|rn|right\s+now)|been\s+(?:going|seizing|shaking|jerking)\s+(?:for\s+)?(?:over\s+|almost\s+|like\s+|about\s+)?(?:\d+|five|six|seven|eight|ten)|"
-    r"(?:\d+|five|six|seven|eight|nine|ten)\s+(?:min|mins|minutes)\s+(?:now|and\s+counting|so\s+far|already))\b", _I)
+    r"(?:(?:it'?s|its)\s+(?:been\s+)?|been\s+)" + _QUAL + _N5 + r"\s*" + _MINS + r"(?!\s+(?:since|until|till|before|to|away|late|early|long|of)\b)|"
+    r"going\s+(?:on\s+|for\s+)?" + _QUAL + _N5 + r"\s*" + _MINS + r"|"
+    r"started\s+" + _QUAL + _N5 + r"\s*" + _MINS + r"\s+ago|"
+    r"(?:should|do|can|shall)\s+(?:i|we)\s+call\s+(?:911|an?\s+ambulance|ems)|call\s+911\s*\?|when\s+(?:should|do)\s+(?:i|we)\s+call\s+911|"
+    r"(?:\d+|five|six|seven|eight|nine|ten)\s*" + _MINS + r"(?:\s+\d+\s*(?:s|sec|secs|seconds))?\s+(?:now|and\s+counting|so\s+far|already|too\s+long))(?:\b|(?=\s*\?)|(?<=\?))", _I)
 _UNRESPONSIVE = re.compile(
     r"\b(?:(?:won'?t|wont|can'?t|cant|not|isn'?t|isnt|hasn'?t|hasnt)\s+(?:wake|waking|woken|respond|responding|responsive|"
     r"answer(?:ing)?|come\s+(?:to|out\s+of\s+it)|coming\s+(?:to|out\s+of\s+it))|unresponsive|limp|floppy|passed\s+out|"
     r"can'?t\s+(?:get\s+him\s+to|wake\s+him))\b", _I)
 _BREATHING = re.compile(
-    r"\b(?:not\s+breathing|isn'?t\s+breathing|stopped\s+breathing|can'?t\s+breathe|cant\s+breathe|trouble\s+breathing|"
+    r"\b(?:not\s+breath(?:ing|in)|isn'?t\s+breath(?:ing|in)|(?:barely|hardly)\s+breath(?:ing|in)|stopped\s+breathing|can'?t\s+breathe|cant\s+breathe|trouble\s+breathing|"
     r"breathing\s+(?:weird|funny|wrong|strange|hard|fast|slow|shallow|is\s+off|isn'?t\s+right|badly)|gasping|choking|"
     r"struggling\s+to\s+breathe|no\s+respira|not\s+breathing\s+right)\b", _I)
 _COLOR = re.compile(
-    r"\b(?:(?:lips|face|skin|mouth)\s+(?:are\s+|is\s+|look(?:s|ing)?\s+|turn(?:ed|ing)\s+|went\s+|kinda\s+|kind\s+of\s+|a\s+little\s+)*"
-    r"(?:blue|gray|grey|purple|white|pale|dusky)|turn(?:ed|ing)\s+(?:blue|gray|grey|purple))\b", _I)
+    r"\b(?:(?:lips|face|skin|mouth)\s+(?:are\s+|is\s+|r\s+|and\s+|look(?:s|ing)?\s+|turn(?:ed|ing)\s+|went\s+|going\s+|kinda\s+|kind\s+of\s+|a\s+little\s+)*"
+    r"(?:blue|gray|grey|purple|white|pale|dusky)|turn(?:ed|ing)\s+(?:blue|gray|grey|purple)|"
+    r"(?:he'?s|hes|he\s+is|he\s+looks|she'?s|shes|she\s+is)\s+(?:turning\s+|going\s+|looking\s+)?(?:blue|purple|gr[ae]y))\b", _I)
 _RESCUE_FAILED = re.compile(
     r"\b(?:rescue|diastat|valtoco|nayzilam|nose\s+spray|nasal\s+spray|midazolam)\b[^.]{0,40}\b(?:didn'?t|did\s+not|not|isn'?t|hasn'?t)\s+"
     r"(?:work|help|stop|working|helping)", _I)
-_INJURY = re.compile(r"\b(?:hit\s+(?:his|her)\s+head\s+(?:hard|bad|really)|bleeding\s+(?:a\s+lot|badly|bad|everywhere)|"
+_INJURY = re.compile(r"\b(?:hit\s+(?:his|her)\s+head\s+(?:hard|bad|really)|(?:fell|fallen)\s+and\s+hit\s+(?:his|her)\s+head|"
+                     r"hit\s+(?:his|her)\s+head\b[^.]{0,40}\b(?:shaking|seizing|jerking|bleeding|unconscious)|bleeding\s+(?:a\s+lot|badly|bad|everywhere)|"
                      r"(?:head|skull)\s+injury|knocked\s+out|split\s+(?:his|her)\s+head)\b", _I)
+_NOT_LENGTH_AFTER = re.compile(r"\s*(?:ago|back|later|after|before|earlier)\b", _I)
+_NOT_LENGTH_BEFORE = re.compile(r"\b(?:sleepy|slept|asleep|sleeping|tired|napped|nap|groggy|out\s+of\s+it|resting|rested)\s+(?:for\s+)?(?:about\s+|like\s+|almost\s+|over\s+)?(?:an?\s+)?$", _I)
+_NEAR_FIVE = re.compile(r"\b(?:almost|nearly|close\s+to)\s+(?:5|five)\s*(?:min|mins|minute|minutes)\b", _I)
 _SEIZURE = re.compile(rf"\b(?:{_SEIZURE_WORDS})\b|\bseiz|\bshaking\b|\bjerking\b|\bconvuls", _I)
 
 _CRISIS = re.compile(
@@ -78,9 +96,13 @@ def check(text: str) -> list[GateResult]:
             for d in find_durations(t):
                 if d.vague:
                     continue
+                if _NOT_LENGTH_AFTER.match(t[d.end:]) or _NOT_LENGTH_BEFORE.search(t[:d.start]):
+                    continue
                 longest = d.max_seconds or d.seconds or 0
                 if longest >= 300 or (d.bound == "min" and (d.seconds or 0) >= 240):
                     long_seizure = True
+            if _NEAR_FIVE.search(t):
+                long_seizure = True
         state = bool(_UNRESPONSIVE.search(t) or _BREATHING.search(t) or _COLOR.search(t))
         if _ONGOING.search(t) or _RESCUE_FAILED.search(t):
             out.append(GateResult("emergency", "ongoing", EMERGENCY_ONGOING))

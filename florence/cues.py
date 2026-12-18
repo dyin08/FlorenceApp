@@ -317,7 +317,8 @@ VISIT_SET = _rx(r"^(?:(?:his|our|the|sam'?s|next|new)\s+)*(?:neuro(?:logy|logist
                 r"(?:to\s+|on\s+|for\s+)?|"
                 r"^(?:we|he)\s+(?:see|sees|are\s+seeing|will\s+see|'?ll\s+see|go\s+to\s+see|have|has)\s+"
                 r"(?:the\s+|his\s+)?(?:neuro(?:logist)?|dr\.?\s+\w+|doctor|neurology)\b")
-VISIT_NOT = _rx(r"\b(?:saw|seen|went|was\s+(?:good|great|fine|ok|okay|long|rough|hard)|had|yesterday|last|ago|ask|"
+VISIT_NOT = _rx(r"\b(?:saw|seen|went|was(?!\s+(?:moved|changed|pushed|rescheduled))|were|not|no\s+longer|anymore|isn'?t|"
+                r"off|postponed|had|yesterday|last|ago|ask|"
                 r"question|cancel(?:l?ed)?|seizure|sz|szs|seizures|fell|fall|gave|missed|how|what|when|should|"
                 r"if|whether|why|soon|today|tonight)\b|\?")
 ONEPAGER =_rx(r"\b(?:one[\s-]*pager|one\s+page|1\s*pager|cheat\s*sheet|summary|summarize|print\s*out|printout|"

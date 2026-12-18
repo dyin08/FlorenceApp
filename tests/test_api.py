@@ -119,3 +119,10 @@ def test_visit_window_is_4_or_13_weeks(client):
     assert "of 28</strong> days" in four and "of 91</strong> days" in thirteen and "of 28</strong> days" in odd
     assert four.count('class="op-week"') == 1  # a new log: weeks before the first text are left off, not drawn as zeros
     assert "?days=91" in thirteen.split('data-share="')[1].split('"')[0]
+
+
+def test_id_too_big_for_the_database_is_404_not_500(client):
+    big = "99999999999999999999"
+    assert client.get(f"/api/f/{client.token}/entries/{big}").status_code == 404
+    assert client.post(f"/api/f/{client.token}/entries/{big}/edit", json={"rev": 1, "action": "x"}).status_code in (400, 404)
+    assert client.get(f"/api/f/{client.token}/thread?after={big}").status_code in (200, 404)

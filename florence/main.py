@@ -89,6 +89,12 @@ def not_found() -> JSONResponse:
     return JSONResponse({"error": "not_found"}, status_code=404)
 
 
+@app.exception_handler(OverflowError)
+async def _number_too_big(request: Request, exc: OverflowError) -> JSONResponse:
+    """An id too large for SQLite names nothing: 404, never a 500."""
+    return not_found()
+
+
 # ------------------------------------------------------------------- pages
 
 @app.get("/", response_class=HTMLResponse)

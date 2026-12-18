@@ -85,14 +85,14 @@ _DAYSAGO = _P(r"\b(?P<n>\d+|two|three|four|five|six|seven|a\s+couple(?:\s+of)?|a
 _WEEKAGO = _P(r"\b(?:a|one)\s+week\s+ago\b")
 _LASTWEEK = _P(r"\blast\s+week\b")
 _THISWEEK = _P(r"\b(?:this\s+week|all\s+week|earlier\s+this\s+week)\b")
-_WEEKEND = _P(r"\b(?:over\s+the|this|last|on\s+the)\s+weekend\b")
+_WEEKEND = _P(r"\b(?:over\s+the|this\s+past|past|this|last|on\s+the)\s+weekend\b")
 _SINCE_WD = _P(r"\bsince\s+(?P<wd>monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tues?|weds?|thurs?|thu|fri|sat|sun)\b")
 _WD_FULL = _P(r"\b(?:(?P<mod>last|this|next|on|past)\s+)?(?P<wd>monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?\b")
 _WD_ABBR = _P(r"\b(?:(?P<mod>last|this|next|on|past)\s+)(?P<wd>mon|tues?|weds?|thurs?|thu|fri|sat|sun)\b|\b(?P<wd2>tues|weds|thurs|fri)\b")
 _DOM = _P(r"\b(?:on\s+)?the\s+(?P<d>\d{1,2})(?:st|nd|rd|th)\b")
 _MD_NAME = _P(r"\b(?P<m>jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)(?:uary|ruary|ch|il|e|y|ust|tember|ember|ober)?\.?\s+(?P<d>\d{1,2})(?:st|nd|rd|th)?\b(?!\s*(?:min|mins|minutes|sec|secs|seconds|hours?|hrs?|mg|ml|x\b|times|seizures?))")
 _MD_NUM = _P(r"\b(?P<m>\d{1,2})/(?P<d>\d{1,2})(?:/(?P<y>\d{2,4}))?\b")
-_UNDATED = _P(r"\b(?:(?:\d+|a|one|two|three|four|five|six|a\s+couple(?:\s+of)?|a\s+few|few|several)\s+(?:weeks?|wks?|months?|mos?)\s+(?:ago|back)|lately|these\s+days|(?:sometime\s+)?over\s+the\s+weekend|(?:sometime\s+)?(?:this|last|the)\s+weekend|the\s+other\s+(?:day|night|morning|afternoon|evening|week)|at\s+some\s+point\s+(?:last|this)\s+week|"
+_UNDATED = _P(r"\b(?:(?:\d+|a|one|two|three|four|five|six|a\s+couple(?:\s+of)?|a\s+few|few|several)\s+(?:weeks?|wks?|months?|mos?)\s+(?:ago|back)|lately|these\s+days|(?:sometime\s+)?over\s+the\s+weekend|(?:sometime\s+)?(?:this\s+past|past|this|last|the)\s+weekend|between\s+(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\s+and\s+(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*|the\s+other\s+(?:day|night|morning|afternoon|evening|week)|at\s+some\s+point\s+(?:last|this)\s+week|"
               r"(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\s+or\s+(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*|yesterday\s+or\s+(?:the\s+day\s+before|today)|a\s+few\s+(?:days|nights)\s+(?:ago|back)|sometime\s+(?:last|this)\s+week|(?:last|this)\s+week\s+sometime|earlier\s+(?:this|in\s+the)\s+week|one\s+day\s+(?:last|this)\s+week|recently|a\s+while\s+(?:ago|back)|some\s+time\s+ago|a\s+few\s+weeks\s+ago|not\s+long\s+ago)\b")
 
 _PART_PATTERNS: list[tuple[str, re.Pattern]] = [

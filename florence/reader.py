@@ -583,6 +583,14 @@ def _read_turn(messages: list[dict], tz: str, boundary: int = 4, prior_text: str
     for k, it in enumerate(items):
         v = _visit_item(it, by_id.get(it.get("m")), tz, boundary)
         if v:
+            # "his appt is jan 5 and he had 3 seizures": the seizure must not take the appointment's day. Ask instead.
+            borrowed = (it.get("fields") or {}).get("date_start")
+            for o in items:
+                if o is not it and o.get("type") == "log" and o.get("m") == it.get("m") and borrowed \
+                        and borrowed != v["visit_date"] and (o.get("fields") or {}).get("date_start") == borrowed:
+                    o["fields"].update({"date_start": None, "date_end": None, "precision": "undated", "part": None,
+                                        "time_local": None})
+                    o["ask"] = "day"
             items[k] = v
 
     clauses_out =[{"m": r["m"], "s": r["clause"].start, "e": r["clause"].end, "text": r["clause"].text,
@@ -602,7 +610,10 @@ def _visit_item(it: dict, msg: dict | None, tz: str, boundary: int) -> dict | No
     ref = resolve(words, _anchor(msg), tz, mode="appt", boundary=boundary, default=None)
     if not (ref.explicit and ref.date_start) or ref.date_end not in (None, ref.date_start):
         return None
-    if ref.date_start < _anchor(msg).astimezone(__import__("zoneinfo").ZoneInfo(tz)).date():
+    if ref.date_start <= _anchor(msg).astimezone(__import__("zoneinfo").ZoneInfo(tz)).date():
+        return None  # past, or only a clock time: leave it as it was
+    year = re.search(r"\b(20\d\d)\b", words)
+    if year and int(year.group(1)) != ref.date_start.year:
         return None
     return {"type": "visit", "text": words, "m": it["m"], "pos": it.get("pos"), "sources": it.get("sources") or [],
             "visit_date": ref.date_start.isoformat(), "visit_text": words, "time_local": ref.time_local}
