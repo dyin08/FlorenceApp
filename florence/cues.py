@@ -310,7 +310,17 @@ RECALL = _rx(r"\b(?:what\s+(?:do\s+you\s+have|did\s+i\s+(?:log|say|tell\s+you|se
              r"what'?s\s+(?:on|in)\s+(?:the\s+|his\s+)?(?:log|list)|did\s+i\s+(?:log|tell\s+you|mention|send)|recap|"
              r"read\s+(?:it|that|them)\s+back|what\s+happened\s+(?:today|yesterday|this\s+week|last\s+week|on)|"
              r"list\s+(?:today|yesterday|this\s+week|his)|when\s+was\s+(?:his|the)\s+last)\b")
-ONEPAGER = _rx(r"\b(?:one[\s-]*pager|one\s+page|1\s*pager|cheat\s*sheet|summary|summarize|print\s*out|printout|"
+# "his appointment is jan 5", "neuro appt is next tuesday", "we see dr patel on the 12th": the next visit, stated.
+# Only a plain statement of an upcoming visit; the date itself is read by timeparse in "appt" mode.
+VISIT_SET = _rx(r"^(?:(?:his|our|the|sam'?s|next|new)\s+)*(?:neuro(?:logy|logist)?\s+|dr\.?\s+\w+'?s?\s+|doctor'?s?\s+)?"
+                r"(?:appointment|appt|visit|follow[\s-]*up)\s+(?:is|was\s+moved|got\s+moved|moved|changed|is\s+now|now)?\s*"
+                r"(?:to\s+|on\s+|for\s+)?|"
+                r"^(?:we|he)\s+(?:see|sees|are\s+seeing|will\s+see|'?ll\s+see|go\s+to\s+see|have|has)\s+"
+                r"(?:the\s+|his\s+)?(?:neuro(?:logist)?|dr\.?\s+\w+|doctor|neurology)\b")
+VISIT_NOT = _rx(r"\b(?:saw|seen|went|was\s+(?:good|great|fine|ok|okay|long|rough|hard)|had|yesterday|last|ago|ask|"
+                r"question|cancel(?:l?ed)?|seizure|sz|szs|seizures|fell|fall|gave|missed|how|what|when|should|"
+                r"if|whether|why|soon|today|tonight)\b|\?")
+ONEPAGER =_rx(r"\b(?:one[\s-]*pager|one\s+page|1\s*pager|cheat\s*sheet|summary|summarize|print\s*out|printout|"
                r"(?:visit|doctor|neuro)\s+(?:page|sheet|summary)|page\s+for\s+(?:the\s+)?(?:neuro|doctor|dr|visit|appt|appointment)|"
                r"sheet\s+for|something\s+(?:to\s+bring|for\s+the\s+(?:neuro|doctor|appt|appointment|visit))|"
                r"for\s+(?:his|the|our|sam'?s)\s+(?:neuro|neurologist|doctor|dr|doc|appointment|appt|visit))\b")

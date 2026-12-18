@@ -1,0 +1,36 @@
+== cases 
+cases fully right: 52 of 52
+counted seizures on the should-not-act set: 0 []
+== holdout 
+cases fully right: 37 of 40
+counted seizures on the should-not-act set: 0 []
+== holdout2 
+cases fully right: 36 of 40
+counted seizures on the should-not-act set: 0 []
+== holdout3 
+cases fully right: 37 of 40
+counted seizures on the should-not-act set: 0 []
+== holdout4 
+cases fully right: 38 of 40
+counted seizures on the should-not-act set: 0 []
+== holdout5 
+cases fully right: 19 of 40
+counted seizures on the should-not-act set: 0 []
+== cases --rules
+cases fully right: 52 of 52
+counted seizures on the should-not-act set: 0 []
+== holdout --rules
+cases fully right: 37 of 40
+counted seizures on the should-not-act set: 0 []
+== holdout2 --rules
+cases fully right: 32 of 40
+counted seizures on the should-not-act set: 0 []
+== holdout3 --rules
+cases fully right: 35 of 40
+counted seizures on the should-not-act set: 0 []
+== holdout4 --rules
+cases fully right: 35 of 40
+counted seizures on the should-not-act set: 0 []
+== holdout5 --rules
+cases fully right: 15 of 40
+counted seizures on the should-not-act set: 0 []

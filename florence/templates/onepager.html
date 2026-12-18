@@ -47,8 +47,12 @@
     <h2>Before and after the {{ c.title }}</h2>
     {% if c.sides %}
     <dl class="op-compare">
-      {% for s in c.sides %}<div class="op-line"><dt>{{ s.label }}</dt><dd>{{ s.count }} seizures reported · {{ s.info }}{% if s.also %}
-        <span class="op-also">Sleep, mood, eating: {% for it in s.also %}<span class="has-src op-quote" tabindex="0" role="button" data-src='{{ it.src|tojson }}'>"{{ it.said }}" ({{ it.date }})</span>{% if not loop.last %} · {% endif %}{% endfor %}{% if s.also_more %} · {{ s.also_more }} more{% endif %}</span>{% endif %}</dd></div>{% endfor %}
+      {% for s in c.sides %}<div class="op-line"><dt>{{ s.label }}</dt><dd><span class="op-cmp-n">{{ s.count }}</span> seizures reported<span class="op-cmp-info"> · {{ s.info }}</span>{% if s.also %}
+        <span class="op-also">Sleep, mood, eating</span>
+        <ul class="op-quotes">
+          {% for it in s.also %}<li class="has-src" tabindex="0" role="button" data-src='{{ it.src|tojson }}'><span class="op-qdate">{{ it.date }}</span><span class="op-qtext">"{{ it.said }}"{% if it.corrected %}<span class="op-notes"> · corrected</span>{% endif %}</span></li>{% endfor %}
+          {% if s.also_more %}<li class="has-src op-qmore" tabindex="0" role="button" data-src='{{ s.also_more_src|tojson }}'><span class="op-qdate"></span><span class="op-qtext">+ {{ s.also_more }} more</span></li>{% endif %}
+        </ul>{% endif %}</dd></div>{% endfor %}
     </dl>
     {% endif %}
     <p class="op-muted">{{ c.note }}</p>
@@ -64,7 +68,7 @@
       {% for s in p.seizures %}
       <tr class="has-src" tabindex="0" role="button" data-src='{{ s.src|tojson }}'>
         <td>{{ s.date }}</td><td>{{ s.time }}</td><td>{{ s.length }}</td>
-        <td>"{{ s.said }}"{% if s.notes %}<span class="op-notes"> · {{ s.notes|join(" · ") }}</span>{% endif %}</td>
+        <td>"{{ s.said }}"{% if s.notes %}<span class="op-notes"> · {{ s.notes|join(" · ") }}</span>{% endif %}{% if s.same_day %}<span class="op-same">Also that day: {% for o in s.same_day %}"{{ o.said }}"{% if not loop.last %} · {% endif %}{% endfor %}</span>{% endif %}</td>
       </tr>
       {% endfor %}
       </tbody>
@@ -77,14 +81,17 @@
   {% if p.other %}
   <section class="op-block">
     <h2>Also mentioned</h2>
-    <dl class="op-other">
+    <div class="op-other">
       {% for o in p.other %}
-      <div class="op-line"><dt>{{ o.label }}</dt><dd>
-        {% for it in o.quotes %}<span class="has-src op-quote" tabindex="0" role="button" data-src='{{ it.src|tojson }}'>"{{ it.said }}" ({{ it.date }})</span>{% if not loop.last %} · {% endif %}{% endfor %}
-        {% if o.more %} · {{ o.more }} more{% endif %}
-      </dd></div>
+      <div class="op-group">
+        <h3 class="op-group-head">{{ o.label }}{% if o.more %}<span class="print-only"> ({{ o.n }})</span>{% endif %}</h3>
+        <ul class="op-quotes">
+          {% for it in o.quotes %}<li class="has-src" tabindex="0" role="button" data-src='{{ it.src|tojson }}'><span class="op-qdate">{{ it.date }}</span><span class="op-qtext">"{{ it.said }}"{% if it.corrected %}<span class="op-notes"> · corrected</span>{% endif %}</span></li>{% endfor %}
+          {% if o.more %}<li class="has-src op-qmore" tabindex="0" role="button" data-src='{{ o.more_src|tojson }}'><span class="op-qdate"></span><span class="op-qtext">+ {{ o.more }} more</span></li>{% endif %}
+        </ul>
+      </div>
       {% endfor %}
-    </dl>
+    </div>
   </section>
   {% endif %}
 
@@ -107,7 +114,7 @@
       {% for s in p.seizures_more %}
       <tr class="has-src" tabindex="0" role="button" data-src='{{ s.src|tojson }}'>
         <td>{{ s.date }}</td><td>{{ s.time }}</td><td>{{ s.length }}</td>
-        <td>"{{ s.said }}"{% if s.notes %}<span class="op-notes"> · {{ s.notes|join(" · ") }}</span>{% endif %}</td>
+        <td>"{{ s.said }}"{% if s.notes %}<span class="op-notes"> · {{ s.notes|join(" · ") }}</span>{% endif %}{% if s.same_day %}<span class="op-same">Also that day: {% for o in s.same_day %}"{{ o.said }}"{% if not loop.last %} · {% endif %}{% endfor %}</span>{% endif %}</td>
       </tr>
       {% endfor %}
       </tbody>

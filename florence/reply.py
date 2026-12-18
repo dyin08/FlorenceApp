@@ -227,3 +227,12 @@ def chat(text: str, parent: str, child: str) -> str:
     else:
         key = "default"
     return CHAT[key].format(parent=parent.lower(), child=child.lower())
+
+
+def visit_set(d: date, time_local: str | None = None) -> str:
+    """'saved: neurology visit mon jan 5. it shows on the visit page.'"""
+    day = d.strftime("%a %b ").lower() + str(d.day)
+    when = ""
+    if time_local:
+        when = " at " + when_of({"time_local": time_local})
+    return f"saved: neurology visit {day}{when}. it shows on the visit page."

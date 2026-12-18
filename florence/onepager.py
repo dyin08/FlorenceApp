@@ -2,6 +2,8 @@
 read, with one cutoff, when the page opens."""
 from __future__ import annotations
 
+import re
+
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -227,6 +229,52 @@ def last_seizure(seizures: list[dict], today: date) -> dict:
     return {"value": f"{fmt_day(d, weekday=True)} ({ago})", "es": [e for e in sure if _d(e["date_start"]) == d]}
 
 
+# ------------------------------------------------- her words, read at render
+# Nothing here maps to a clinical class. The page groups and quotes the exact phrases she typed.
+_DESCRIBED = re.compile(
+    r"\b(?:staring spells?|star(?:ing|ed)(?: off| into space)?|blank(?:ed)? out|blank stare|zon(?:ed|ing) out|"
+    r"shaking|shook|shaky|jerk(?:ing|ed|s|y)?|twitch(?:ing|ed|es)?|stiff(?:ened|ening)?|rigid|went limp|limp|"
+    r"eyes? (?:fluttering|fluttered|rolling(?: back)?|rolled(?: back)?)|eye rolling|lip smacking|drool(?:ing|ed)?|"
+    r"drop (?:seizure|attack)s?|tonic[- ]clonic|grand mal|petit mal|absence|focal|myoclonic|atonic|"
+    r"convuls(?:ions?|ing|ed)|unresponsive|not responding)\b", re.I)
+_NEGATED = re.compile(r"\b(?:no|not|without|wasn'?t|didn'?t|never)\s+(?:\w+\s+){0,2}$", re.I)
+_AFTER = re.compile(
+    r"\b(?:after(?:wards?)?(?=\s*(?:$|[.,;!?]))|after (?:the |his |her |that |each |every )?(?:seizures?|episodes?|it|that)\b|"
+    r"post[- ]?ictal)", re.I)
+SAME_DAY_KINDS = {"illness", "sleep", "mood_behavior", "food"}
+
+
+def described(es: list[dict]) -> tuple[dict, int]:
+    """Her own descriptive phrases across seizure reports: {phrase: [entries]}, and how many reports had none."""
+    groups: dict[str, list[dict]] = {}
+    none = 0
+    for e in es:
+        text = ascii_fold(e.get("words") or "")
+        found = []
+        for m in _DESCRIBED.finditer(text):
+            if _NEGATED.search(text[:m.start()]):
+                continue
+            k = " ".join(m.group(0).lower().split())
+            if k not in found:
+                found.append(k)
+        if not found:
+            none += 1
+        for k in found:
+            groups.setdefault(k, []).append(e)
+    return groups, none
+
+
+def after_clause(text: str) -> str | None:
+    """The clause of her text that says what happened after a seizure, word for word, or None."""
+    m = _AFTER.search(text or "")
+    if not m:
+        return None
+    a = max(text.rfind(c, 0, m.start()) for c in ".,;!?") + 1
+    ends = [i for i in (text.find(c, m.end()) for c in ".,;!?") if i != -1]
+    clause = text[a:min(ends) if ends else len(text)].strip()
+    return re.sub(r"^(?:and|then|but)\s+", "", clause, flags=re.I) or None
+
+
 # -------------------------------------------------------------------- build
 
 def build(conn, fam, now: datetime, window_days: int = WINDOW_DAYS) -> dict:
@@ -306,6 +354,29 @@ def build(conn, fam, now: datetime, window_days: int = WINDOW_DAYS) -> dict:
         glance.append({"label": "Days with 3 or more",
                        "value": f"{len(clusters)} (" + ", ".join(fmt_day(d) for d, _ in clusters[:3]) + ("..." if len(clusters) > 3 else "") + ")",
                        "src": [s for d, _ in clusters for e in positives if _d(e["date_start"]) == d for s in src(e)]})
+    groups, undescribed = described(lengths)
+    if groups:
+        ranked = sorted(groups.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+        glance.append({"label": "Described as",
+                       "value": ", ".join(f"\"{k}\" {len(v)}" for k, v in ranked[:5])
+                                + (f", {undescribed} not described" if undescribed else ""),
+                       "src": [s for _, v in ranked for e in v for s in src(e)]})
+    seizure_days = {e["date_start"] for e in positives}
+    afters, seen_after = [], set()
+    for e in sorted(win_all, key=lambda e: (e["date_start"], e["entry_id"]), reverse=True):
+        if e.get("note_reason") or e["date_start"] not in seizure_days:
+            continue
+        if e["kind"] != "seizure" and e["kind"] not in SAME_DAY_KINDS and e["kind"] != "note":
+            continue
+        clause = after_clause(ascii_fold(e.get("words") or ""))
+        if clause and (clause, e["date_start"]) not in seen_after:
+            seen_after.add((clause, e["date_start"]))
+            afters.append((clause, e))
+    if afters:
+        glance.append({"label": "After a seizure",
+                       "value": ", ".join(f"\"{c}\" ({fmt_day(_d(e['date_start']))})" for c, e in afters[:2])
+                                + (f", {len(afters) - 2} more" if len(afters) > 2 else ""),
+                       "src": [s for _, e in afters for s in src(e)]})
     glance += [
         {"label": "Time of day", "value": time_of_day(lengths), "src": []},
         glance_item("Rescue medicine", rescue),
@@ -379,7 +450,8 @@ def build(conn, fam, now: datetime, window_days: int = WINDOW_DAYS) -> dict:
             sides.append({"label": f"{n} days {label} ({fmt_range(x0, x1)})", "count": tally_text(tally(seizures, x0, x1)),
                           "info": f"info on {info} of {n} days", "coverage": info / n,
                           "also": [{"said": ascii_fold(e.get("words") or ""), "date": fmt_day(_d(e["date_start"])), "src": src(e)}
-                                   for e in fx[:3]], "also_more": max(0, len(fx) - 3)})
+                                   for e in fx[:3]], "also_more": max(0, len(fx) - 3),
+                          "also_more_src": [s for e in fx[3:] for s in src(e)]})
         comp["sides"] = sides
         comp["note"] = (f"{fmt_day(cd)} itself is left out."
                         if all(s["coverage"] >= MIN_COVERAGE for s in sides)
@@ -405,9 +477,20 @@ def build(conn, fam, now: datetime, window_days: int = WINDOW_DAYS) -> dict:
         if e.get("reporter"):
             notes.append(f"reported by {e['reporter']}")
         d0, d1 = _d(e["date_start"]), _d(e["date_end"])
+        said = ascii_fold(e.get("words") or "")
+        same = []
+        if d0 == d1:
+            for o in win_all:
+                if o["date_start"] != e["date_start"] or o["precision"] == "undated" or o.get("note_reason"):
+                    continue
+                if not (o["kind"] in SAME_DAY_KINDS or (o["kind"] == "dose_event" and o.get("dose_event") == "missed")):
+                    continue
+                ow = ascii_fold(o.get("words") or "")
+                if ow and ow.lower() not in said.lower() and ow not in [x["said"] for x in same]:
+                    same.append({"said": ow, "src": src(o)})
         seizure_rows.append({"date": fmt_range(d0, d1), "time": t or "not given",
                              "length": f"\"{ascii_fold(e['duration_text'])}\"" if e.get("duration_text") else "not given",
-                             "said": ascii_fold(e.get("words") or ""), "notes": notes, "src": src(e)})
+                             "said": said, "notes": notes, "same_day": same[:2], "src": src(e)})
 
     # ---- corrections that stay visible
     corrected = []
@@ -429,9 +512,10 @@ def build(conn, fam, now: datetime, window_days: int = WINDOW_DAYS) -> dict:
         if not es:
             continue
         es.sort(key=lambda e: e["date_start"], reverse=True)
-        items = [{"date": fmt_day(_d(e["date_start"])) + (", corrected" if e["entry_id"] in corrected_ids else ""),
+        items = [{"date": fmt_day(_d(e["date_start"])), "corrected": e["entry_id"] in corrected_ids,
                   "said": ascii_fold(e.get("words") or ""), "src": src(e)} for e in es[:3]]
-        other.append({"label": label, "n": len(es), "quotes": items, "more": max(0, len(es) - 3)})
+        other.append({"label": label, "n": len(es), "quotes": items, "more": max(0, len(es) - 3),
+                      "more_src": [s for e in es[3:] for s in src(e)]})
 
     questions = [{"said": ascii_fold(e.get("words") or ""), "src": src(e)} for e in allrows
                  if e["kind"] == "doctor_question" and (e["precision"] == "undated" or _d(e["date_start"]) >= start)]

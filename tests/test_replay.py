@@ -136,3 +136,44 @@ def test_before_and_after_quotes_sleep_mood_and_eating(page):
     said_after = [it["said"] for it in after["also"]]
     assert "sleepier since the increase" in said_after and all(it["src"] for it in after["also"])
     assert all(it["date"] for it in before["also"] + after["also"])
+
+
+def test_described_as_groups_her_own_phrases():
+    from florence.onepager import described
+    es = [{"words": "one seizure before school, staring and eyes fluttering, few seconds"},
+          {"words": "seizure this morning, staring"},
+          {"words": "seizure at lunch, no shaking this time"},
+          {"words": "2 short seizures after school"}]
+    groups, none = described(es)
+    assert {k: len(v) for k, v in groups.items()} == {"staring": 2, "eyes fluttering": 1}
+    assert none == 2  # a phrase after "no" is not a description, and a blank is never filled in
+
+
+def test_after_clause_is_her_words_and_skips_times_of_day():
+    from florence.onepager import after_clause
+    assert after_clause("seizure at dinner about a minute, he was wiped out after") == "he was wiped out after"
+    assert after_clause("he was so sleepy for an hour after the seizure") == "he was so sleepy for an hour after the seizure"
+    assert after_clause("2 short seizures after school") is None
+    assert after_clause("today was ok, one short seizure after lunch maybe 20 sec") is None
+
+
+def test_thirteen_weeks_show_what_came_after_a_seizure(page):
+    p = onepager.build(page["db"].conn, page["fam"], NOW, window_days=91)
+    line = next(g for g in p["glance"] if g["label"] == "After a seizure")
+    assert '"he was wiped out after" (Nov 11)' in line["value"] and line["src"]
+
+
+def test_seizure_rows_quote_the_same_day_without_repeating_themselves(page):
+    rows = page["p"]["seizures"] + page["p"]["seizures_more"]
+    dec2 = next(r for r in rows if r["date"] == "Dec 2")
+    assert [o["said"] for o in dec2["same_day"]] == ["forgot his evening keppra"] and dec2["same_day"][0]["src"]
+    for r in rows:
+        assert all(o["said"].lower() not in r["said"].lower() for o in r["same_day"])
+
+
+def test_also_mentioned_keeps_the_rest_reachable(page):
+    sleep = next(o for o in page["p"]["other"] if o["label"] == "Sleep")
+    assert 0 < len(sleep["quotes"]) <= 3 and sleep["more"] == sleep["n"] - len(sleep["quotes"])
+    assert bool(sleep["more_src"]) == bool(sleep["more"])
+    falls = next(o for o in page["p"]["other"] if o["label"] == "Falls")
+    assert falls["quotes"][0]["corrected"] is True and falls["quotes"][0]["date"] == "Dec 10"

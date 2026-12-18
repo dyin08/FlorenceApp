@@ -1,6 +1,6 @@
 # Florence: from an 11pm text to a visit page a doctor can trust
 
-I built one interface and one workflow. The interface is a phone web app with Chat, Log and Visit tabs. The workflow is Dana's daily log, which becomes the one-pager she brings to Sam's neurology visit. I also took three of the optional hard parts: corrections with history, counts set against a dose change, and no signal. The Visit page opens with 4 or 13 weeks of seizure days. A day with no texts stays blank and never becomes a zero. Tapping it opens Chat with that day typed in. Before and after a dose change, the page sets seizure counts beside her sleep, mood and eating texts.
+I built one interface and one workflow. The interface is a phone web app with Chat, Log and Visit tabs. The workflow is Dana's daily log, which becomes the one-pager she brings to Sam's neurology visit. I also took three of the optional hard parts: corrections with history, counts set against a dose change, and no signal. The Visit page opens with 4 or 13 weeks of seizure days. A day with no texts stays blank and never becomes a zero. Tapping it opens Chat with that day typed in. Before and after a dose change, the page sets seizure counts beside her sleep, mood and eating texts. It also counts her own words for a seizure, like "staring", and quotes what she said came after one.
 
 ## User flow: every save is read back with a Fix button
 
@@ -51,7 +51,7 @@ Then I ran a loop five times. A fresh agent that never saw the code wrote 40 cas
 | 4 | 0 of 6 | 15 of 40 | 14 |
 | 5 | 1 of 9 | 16 of 40 | 12 |
 
-In set 5, matched counts were right 28 of 31 times. "Fully right" needs every entry and field to match, so one extra note fails a case. The set 5 miss was voice typing: "Sam had a seizure" for "saw a kid have a seizure", then "not Sam." I fixed that class. After the fixes, no should-not-act case in any set counts a seizure, though those sets are no longer blind. On 100 hand-written clauses, the model gets all three labels right 91% of the time, against 68% for the cue lists alone. All 351 tests pass.
+In set 5, matched counts were right 28 of 31 times. "Fully right" needs every entry and field to match, so one extra note fails a case. The set 5 miss was voice typing: "Sam had a seizure" for "saw a kid have a seizure", then "not Sam." I fixed that class. After the fixes, no should-not-act case in any set counts a seizure, though those sets are no longer blind. On 100 hand-written clauses, the model gets all three labels right 91% of the time, against 68% for the cue lists alone. All 376 tests pass.
 
 ## Failure modes: unseen phrasing is the largest
 
@@ -63,6 +63,6 @@ In set 5, matched counts were right 28 of 31 times. "Fully right" needs every en
 | Same event told twice | Same words within 10 minutes: Florence asks "same one or another?" Different words are not caught | Match on time and length |
 | Missing days read as zero | Each count prints beside the days it has info for | An evening check-in |
 | Another language | "dos convulsiones" saves 1 seizure, not 2 | Refuse counts outside English |
-| Appointments | "appt jan 5" is filed as a past note and never sets the visit date | Visit date by text |
+| Appointments | "appt is jan 5" sets the visit date. Other wording is still filed as a note, sometimes on a past date | A wider appointment reader |
 
-What I skipped: reminders, a real phone number, photos, sign-in, more than one child, and the model on the phone. The same ONNX file can run in the browser through WebAssembly. The debt I would pay first is three long functions: `reader._read_turn` (329 lines), `timeparse.resolve` (262) and `onepager.build` (218).
+What I skipped: reminders, a real phone number, photos, sign-in, more than one child, and the model on the phone. The same ONNX file can run in the browser through WebAssembly. The debt I would pay first is three long functions: `reader._read_turn` (333 lines), `onepager.build` (265) and `timeparse.resolve` (262).

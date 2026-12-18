@@ -371,6 +371,8 @@ def _apply_items(ctx: Ctx, reading: dict, msgs) -> None:
             _recall(ctx, it)
         elif t == "onepager":
             _onepager(ctx, it)
+        elif t == "visit":
+            _set_visit(ctx, it)
         elif t == "advice":
             words = it["text"]
             if any(gates.happening_now(m["body"]) for m in msgs):
@@ -691,9 +693,45 @@ def _onepager(ctx: Ctx, it: dict):
     ctx.say(onepager.reply_line(page), {"kind": "onepager"})
 
 
+def _set_visit(ctx: Ctx, it: dict):
+    """"his appointment is jan 5": the next visit date, read forward. No entry is filed."""
+    ctx.conn.execute("UPDATE families SET visit_date=?, visit_text=? WHERE id=?", (it["visit_date"], it.get("visit_text"), ctx.fid))
+    ctx.say(reply.visit_set(date.fromisoformat(it["visit_date"]), it.get("time_local")), {"kind": "visit"})
+
+
 # ------------------------------------------------------------------- edits
 
 EDITABLE_KINDS = {"seizure", "fall", "sleep", "food", "mood_behavior", "illness", "note", "doctor_question", "dose_event", "med"}
+_DURATION_KEYS = ("duration_s", "duration_max_s", "duration_bound", "duration_approx", "duration_text")
+
+
+def _length_fields(value) -> dict | None:
+    """Her typed length ("about 2 min") in the same shape the reader stores; empty clears it; None if unreadable."""
+    from .quantities import parse_duration
+    text = str(value or "").strip()
+    if not text:
+        return {"duration_s": None, "duration_max_s": None, "duration_bound": None, "duration_approx": 0, "duration_text": None}
+    if len(text) > 60:
+        return None
+    dur = parse_duration(text)
+    if dur is None or dur.vague or (dur.seconds is None and dur.max_seconds is None):
+        return None
+    return {"duration_s": None if dur.bound else dur.seconds,
+            "duration_max_s": dur.seconds if dur.bound == "max" else dur.max_seconds, "duration_bound": dur.bound,
+            "duration_approx": 1 if dur.approx else 0, "duration_text": text}
+
+
+def _time_fields(value, boundary: int) -> dict | None:
+    """'HH:MM' from the time picker: clock time plus the part of day the reader would give that hour."""
+    from .timeparse import _part_of_hour
+    m = re.fullmatch(r"([01]\d|2[0-3]):([0-5]\d)", str(value or "").strip())
+    if not m:
+        return None
+    h = int(m.group(1))
+    part = _part_of_hour(h)
+    if h < boundary and part in {"morning", "early_morning"}:
+        part = "night"  # same rule as timeparse.resolve: before the day boundary is the middle of the night
+    return {"time_local": m.group(0), "part": part, "precision": "minute"}
 
 
 def apply_edit(db: DB, fam, entry_id: int, rev: int, action: str, value=None) -> dict:
@@ -706,6 +744,19 @@ def apply_edit(db: DB, fam, entry_id: int, rev: int, action: str, value=None) ->
             return {"ok": False, "error": "not_found"}
         if before["head_rev"] != rev:
             return {"ok": False, "error": "moved", "rev": before["head_rev"]}
+        hand = None  # length/time: checked before a changeset exists, so a refusal leaves nothing behind
+        if action == "length":
+            if before["kind"] != "seizure":
+                return {"ok": False, "error": "not_seizure"}
+            hand = _length_fields(value)
+            if hand is None:
+                return {"ok": False, "error": "bad_length"}
+        elif action == "time":
+            if not before.get("date_start"):
+                return {"ok": False, "error": "undated"}
+            hand = _time_fields(value, fam["day_boundary"])
+            if hand is None:
+                return {"ok": False, "error": "bad_time"}
         cs = Changeset(conn, fam["id"], "edit", now)
         if action == "remove":
             cs.retract(entry_id, rev)
@@ -733,6 +784,8 @@ def apply_edit(db: DB, fam, entry_id: int, rev: int, action: str, value=None) ->
             if not 0 <= n <= 50:
                 return {"ok": False, "error": "range"}
             cs.revise(entry_id, rev, {"count_min": n, "count_max": n, "count_text": None})
+        elif hand is not None:
+            cs.revise(entry_id, rev, hand)
         elif action == "confirm":
             cs.revise(entry_id, rev, {"certainty": "sure", "confirmed": 1})
         else:

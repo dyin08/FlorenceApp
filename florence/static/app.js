@@ -368,7 +368,12 @@
         body: JSON.stringify({ rev: e.rev, action, value }) }).catch(() => null);
       if (!r) { alertIn(body, "No connection. Nothing changed."); return; }
       if (r.status === 409) { alertIn(body, "This entry changed since you opened it. Showing the latest."); setTimeout(() => openEntry(id), 900); return; }
-      if (!r.ok) { alertIn(body, "That change wasn't allowed."); return; }
+      if (!r.ok) {
+        const err = await r.json().then((x) => x && x.error).catch(() => null);
+        alertIn(body, err === "bad_length" ? "I couldn't read that length. Try '2 min' or '40 sec'."
+          : err === "bad_time" ? "I couldn't read that time." : "That change wasn't allowed.");
+        return;
+      }
       closeSheet();
       poll();
       loadLog();
@@ -380,7 +385,7 @@
         body.appendChild(button(e.kind === "med" ? "Confirm this medicine change" : "Yes, it was a seizure", () => edit("confirm"), "primary"));
       }
       body.appendChild(el("h4", "", "What it was"));
-      const kinds = el("div", "chips");
+      const kinds = el("div", "chips kinds");
       for (const [k, label] of Object.entries(kindLabels)) {
         if (k === "dose_event" || k === "med") continue;
         const b = button(label, () => edit("kind", k), k === e.kind ? "chip on" : "chip");
@@ -399,6 +404,17 @@
         row.appendChild(button("Save count", () => n.value !== "" && edit("count", Number(n.value))));
         body.appendChild(row);
       }
+      if (e.kind === "seizure" && e.count !== 0) {
+        body.appendChild(el("h4", "", "How long"));
+        const lrow = el("div", "row");
+        const len = el("input", "length");
+        len.type = "text"; len.placeholder = "2 min"; len.maxLength = 60;
+        len.value = e.length || "";
+        len.setAttribute("aria-label", "How long");
+        lrow.appendChild(len);
+        lrow.appendChild(button("Save length", () => edit("length", len.value.trim())));
+        body.appendChild(lrow);
+      }
       body.appendChild(el("h4", "", "Day"));
       const row = el("div", "row");
       const d = el("input", "date");
@@ -415,6 +431,16 @@
         parts.appendChild(button(label, () => edit("part", p), p === e.part ? "chip on" : "chip"));
       }
       body.appendChild(parts);
+      if (e.date) {
+        const trow = el("div", "row");
+        const t = el("input", "time");
+        t.type = "time";
+        t.value = e.time || "";
+        t.setAttribute("aria-label", "Clock time");
+        trow.appendChild(t);
+        trow.appendChild(button("Save time", () => t.value && edit("time", t.value)));
+        body.appendChild(trow);
+      }
       body.appendChild(button("Remove from the log", () => edit("remove"), "danger"));
     }
     if (data.history.length > 1) {
@@ -643,7 +669,8 @@
   for (const item of outbox) renderPending(item, navigator.onLine ? "sending" : "waiting to send");
   refreshOptions();
   setNet(navigator.onLine);
-  showTab(load("tab", "chat") === "visit" && !navigator.onLine ? "visit" : "chat");
+  const deep = location.hash.slice(1);
+  showTab(["chat", "log", "visit"].includes(deep) ? deep : (load("tab", "chat") === "visit" && !navigator.onLine ? "visit" : "chat"));
   scrollDown(true);
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
   flush();

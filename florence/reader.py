@@ -580,11 +580,32 @@ def _read_turn(messages: list[dict], tz: str, boundary: int = 4, prior_text: str
             if k:
                 items.append(tgt)
     items.sort(key=lambda it: it["pos"])
+    for k, it in enumerate(items):
+        v = _visit_item(it, by_id.get(it.get("m")), tz, boundary)
+        if v:
+            items[k] = v
 
-    clauses_out = [{"m": r["m"], "s": r["clause"].start, "e": r["clause"].end, "text": r["clause"].text,
+    clauses_out =[{"m": r["m"], "s": r["clause"].start, "e": r["clause"].end, "text": r["clause"].text,
                     "model": r["model"], "cue": r["cue"], "final": r["d"]} for r in rows]
     return {"version": READER_VERSION + ("+model:" + getattr(model, "version", "1") if model else "+rules-only"),
             "model": model is not None, "clauses": clauses_out, "items": items}
+
+
+def _visit_item(it: dict, msg: dict | None, tz: str, boundary: int) -> dict | None:
+    """A note that only states the next visit and its date ("his appointment is jan 5") sets the visit date,
+    read forward from today, instead of filing a note on a past day. Anything else stays as it was."""
+    if msg is None or it.get("type") != "log" or it.get("kind") != "note":
+        return None
+    words = (it.get("words") or "").strip(" .!")
+    if not cues.VISIT_SET.search(words) or cues.VISIT_NOT.search(words):
+        return None
+    ref = resolve(words, _anchor(msg), tz, mode="appt", boundary=boundary, default=None)
+    if not (ref.explicit and ref.date_start) or ref.date_end not in (None, ref.date_start):
+        return None
+    if ref.date_start < _anchor(msg).astimezone(__import__("zoneinfo").ZoneInfo(tz)).date():
+        return None
+    return {"type": "visit", "text": words, "m": it["m"], "pos": it.get("pos"), "sources": it.get("sources") or [],
+            "visit_date": ref.date_start.isoformat(), "visit_text": words, "time_local": ref.time_local}
 
 
 def _inherit_status(rows: list[dict]) -> None:

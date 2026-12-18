@@ -195,7 +195,7 @@ def _entry_json(e: dict, today: date) -> dict:
     return {"id": e["entry_id"], "rev": e["head_rev"], "kind": e["kind"], "status": e["status"], "line": reply.line(e, today),
             "day": reply.day_of(e, today), "date": e["date_start"], "part": e.get("part"), "words": e.get("words"),
             "certainty": e.get("certainty"), "note_reason": e.get("note_reason"), "confirmed": e.get("confirmed"),
-            "count": e.get("count_min"), "sources": [{"text": s.get("text")} for s in e.get("sources") or []]}
+            "count": e.get("count_min"), "length": e.get("duration_text"), "time": e.get("time_local"), "sources": [{"text": s.get("text")} for s in e.get("sources") or []]}
 
 
 @app.get("/api/f/{token}/log")
