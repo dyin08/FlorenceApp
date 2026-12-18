@@ -1,0 +1,103 @@
+# Florence: Sam's log and his visit page
+
+Dana texts how Sam's day went, in her own words, at 11pm. Florence files each text, shows her what it saved, and lets one tap fix it. Before the neurology visit, it builds a one-page summary that a doctor can read in a minute, where every line opens the words it came from.
+
+It is a phone-first web app with no outside calls. A small model I trained reads the texts on the server, with no key and no network.
+
+## Run it in 3 commands
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+python -m florence
+```
+
+Open http://localhost:8000 and tap **Start with six weeks of Sam's texts**. Each start makes a private log behind its own link. Open the same link in a second browser or phone to pick up the same log.
+
+To use a real phone on the same Wi-Fi, run `FLORENCE_HOST=0.0.0.0 python -m florence` and open `http://<laptop-ip>:8000`. Offline mode needs https or localhost, so test it on the laptop or through a tunnel.
+
+Checks:
+
+```bash
+python -m pytest -q                                    # 213 tests, rules-only and model
+python evals/run_eval.py                               # 52 tuned end-to-end cases
+python evals/run_eval.py --file evals/holdout5.jsonl   # the latest blind set (also holdout to holdout4)
+python evals/run_eval.py --file evals/holdout5.jsonl --rules   # the same, without the model
+python -m ml.eval_reader --sets dev test               # reader heads on 140 hand-written clauses
+```
+
+The first run of each blind set, and the test output, are saved in `evals/runs/`.
+
+The model files ship in `florence/model/` (22 MB). To retrain: `pip install -r requirements-train.txt`, then `python -m ml.build_evals`, `python -m ml.generate`, `python -m ml.train --epochs 4` and `python -m ml.export --final`. Export publishes all three files at once, so a running app never reads half a model.
+
+## What it promises
+
+- **Offline.** Nothing leaves the laptop: no API, no key, no network at run time. On the phone, a text sent with no signal waits in the outbox and files on reconnect. The last Log and Visit pages stay readable offline. Reading a new text needs the server, which runs on the laptop.
+- **The model is required, and visible.** The header pill says "model" or "rules only". If the model fails to load, the server prints why, the app keeps working on the cue lists, and `tests/test_contracts.py` fails.
+- **Every saved fact cites her words.** Notes about someone else, old history and hypotheticals are kept with a reason, never counted, and left off the Visit page. The page quotes only the clause behind each line.
+- **One writer.** One process, one worker thread and one SQLite file. A second server on the same file refuses to start. The model reads with no database lock held.
+- **Dates.** An event with a clock time keeps its calendar date: a seizure at 2:30 am is that day, at night. The 4 am boundary only decides what "today", "tonight" and "last night" mean.
+
+## What to try in the demo
+
+| Try | What happens |
+|---|---|
+| `rough morning, 2 short seizures before school, slept badly, ate fine.` | 4 entries, each with a Fix button. Sleep is dated last night. |
+| `actually it was 3`, then `undo`, then `undo` | Count revised, then restored, then the save taken back. History is kept. |
+| `he had a seizure the other day` | Saved without a date, plus one question with day buttons |
+| `no seizures today` after a saved seizure | Florence asks which is right. A zero never silently wins. |
+| `my friend's son had a seizure` | Kept as a note marked not counted. It never enters a total. |
+| `hes having a seizure right now its been 6 min` | The 911 reply goes out first. Filing still runs. |
+| `clobazam 10mg` | Asks: changed today, changed earlier, or was always 10mg |
+| Stop the server and send a text | It waits on the phone as "waiting to send" and files on reconnect. |
+| Visit tab | 7 blocks, before and after the dose change. Tap any line to see the clause behind it. |
+
+---
+
+## Write-up
+
+The one-page write-up, with the user flow, the architecture, how I built it and the failure modes, is in [WRITEUP.md](WRITEUP.md).
+
+## Results in full
+
+Each blind set was scored once, before I read it. "Fully right" means every entry and every field matches. Before set 5, I changed the matcher to prefer a counted entry over a note; sets 1 to 4 were scored before that change.
+
+| Blind set (40 cases) | Fully right, model + cues | Fully right, rules only | Precision, model | Recall, model | Counted seizures on should-not-act cases, model / rules |
+|---|---|---|---|---|---|
+| 1 | 18 | 18 | 74% (42/57) | 89% (42/47) | 1 / 3 |
+| 2 | 11 | 10 | 55% (48/87) | 83% (48/58) | 0 / 1 |
+| 3 | 14 | 11 | 67% (48/72) | 77% (48/62) | 0 / 1 |
+| 4 | 15 | 14 | 85% (55/65) | 86% (55/64) | 0 / 0 |
+| 5 | 16 | 12 | 75% (57/76) | 86% (57/66) | 1 / 1 |
+
+| Other check | Result |
+|---|---|
+| Unit and API tests | 213 pass in an isolated venv, with the model and with rules only |
+| Replay of 6 weeks | 9 seizures before the dose change and 4 after, info on 11 and 13 of 14 days, 1 correction, 1 removal, 1 range |
+| 52 tuned cases | 52 fully right in both modes |
+| Blind sets 1 to 5 after their fixes (no longer blind) | 37, 36, 37, 38 and 18 of 40 |
+| Reader heads, 100 test clauses | Model 94% kind, 97% status, 97% intent. Cues alone 80%, 86%, 91% |
+| int8 model vs full precision | Same label on 100% of dev and test clauses; 6 ms for 5 clauses on CPU |
+
+## All known failure modes
+
+| Case | Today | Next |
+|---|---|---|
+| Phrasing neither reader knows | Note with her words, one-tap refile | Real opted-in texts for training |
+| Model and cues wrong the same way | Dated readback, Fix, undo | A second model as tie-break |
+| A fragment texted much later ("at lunch") | Merged within 10 min, else a note | Reply-to threading |
+| Same event told twice | Not detected; she can remove one | A possible-repeat flag |
+| "today" after midnight | 04:00 day boundary, dated readback | Learn her boundary |
+| Missing days read as zero | Every count prints beside its days with info | An evening check-in |
+| Wrong phone clock offline | Over 7 days old or in the future: Florence asks the day | Per-device clock skew |
+| Emergency phrased past the patterns | Patterns over-fire on purpose | Model flag as a second signal |
+| Drug name not on the list | Kept as she wrote it | A reviewed drug list |
+| Forwarded share link | Unguessable token, generic title, `noindex`, no referrer | Expiry and revocation |
+| Pronouns across texts ("he had another one") | Linked within a turn and to her texts from the last 30 min | Reply-to threading |
+| Other children by name | Names on the household list (Nora in the demo) are kept as notes, never counted. Other names are filed as Sam's, but a seizure still needs a seizure word and Sam as subject | A setup screen for household names |
+| Unseen phrasing | 11 to 18 of 40 blind cases fully right. In set 5, matched counts were right 28 of 31 times; the misses were extra entries and parts of day | Real opted-in texts for training |
+| A day or time she says she doesn't know | "lately", "over the weekend" and "Saturday or Sunday" stay undated, with a day question. "told me tonight" is when she heard, not when it happened. Set 5 caught 4 such fields before the fix | More blind sets |
+
+**On iMessage:** every option already has a number, replies stay in 160 plain-ASCII characters, texts are idempotent on a client id, and a 2.5 s quiet window joins a burst into one turn. Moving to SMS is a transport change, not a redesign.
+
+All data in this repo is made up.

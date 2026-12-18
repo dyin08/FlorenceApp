@@ -1,0 +1,66 @@
+# blind run 1, Dec 18 2026, before any fixes
+# model + cues at 14:33:16 (model exported earlier): 18 of 40, precision 42/57, recall 42/47, 1 counted seizure on no-act (h33)
+# the training agent re-exported reader.onnx at 14:33:41; the full output below uses that model
+# rules only: 18 of 40 (no model involved)
+cases: holdout.jsonl
+reader: model + cues
+cases fully right: 19 of 40
+entries: 41 matched, 47 gold, 54 stored (precision 41/54, recall 41/47)
+fields: day 39/41, part 20/22, dur 22/22, count 24/25, tags 3/6, dose_event 3/3, scope 2/3
+invented fields: 0 []
+counted seizures on the should-not-act set: 1 ['h33']
+questions where gold has none: ['h09', 'h12', 'h15']
+questions gold expects but missing: []
+h01 clean: ["seizure right after breakfast, lasted maybe 45 seconds. he's ok"] -> [('note', 0, None, None, None, None), ('seizure', 0, 'morning', 1, 45, None)]
+h06 multi: ['Slept terribly, kept waking up. Had a seizure in the lunch line, maybe a minute. Then cranky and hitting his brother all afternoon'] -> [('mood_behavior', 0, 'afternoon', None, None, None), ('mood_behavior', 0, None, None, None, None), ('seizure', 0, 'midday', 1, 60, None), ('sleep', 0, None, None, None, None), ('sleep', -1, 'night', None, None, None)]
+h07 multi: ['fever 101.5 this morning so i kept him home and then he had a seizure around 2pm that lasted 3 min'] -> [('seizure', 0, 'afternoon', 1, 180, None), ('note', 0, 'morning', None, None, 'not_about_child')]
+h08 multi: ['yesterday he had a seizure at dinner around 30 seconds and then flat out refused his bedtime meds'] -> [('dose_event', 0, 'night', None, None, None), ('seizure', -1, 'evening', 1, 30, None)]
+h09 multi: ['Pretty good day honestly. Ate a big breakfast, napped an hour after school, and only one seizure, a short one in the car around 4'] -> [('note', 0, 'afternoon', None, None, 'maybe_seizure'), ('seizure', 0, None, 1, None, None), ('sleep', 0, 'afternoon', None, None, None), ('food', 0, 'morning', None, None, None), ('mood_behavior', 0, None, None, None, None)]
+h10 multi: ['Last night he was up till almost midnight. This morning he had a seizure at 7:15, like 20 sec, and then his teacher said he bit a kid'] -> [('seizure', 0, 'morning', 1, 20, None), ('mood_behavior', -1, None, None, None, None), ('sleep', -1, 'night', None, None, None)]
+h12 noisy: ['He had a sees your this afternoon it lasted about 40 seconds'] -> [('note', 0, 'afternoon', None, 40, 'maybe_seizure')]
+h13 noisy: ['sam tripd over the dog this aftrnoon nd fell on his face, bloody nose 😢'] -> [('fall', 0, None, 1, None, None)]
+h15 noisy: ['Okay so Sam had to seizures today one at lunch and one at dinner neither one lasted very long'] -> [('note', 0, 'evening', None, None, 'maybe_seizure'), ('seizure', 0, 'midday', None, None, None)]
+h16 vague-time: ["he had a seizure a couple hours ago, maybe 30 seconds. he's ok now"] -> [('seizure', 0, 'evening', 1, 30, None), ('note', 0, None, None, None, None)]
+h17 vague-time: ['On Monday he fell off the swing after school and chipped his front tooth'] -> [('note', -3, None, None, None, None), ('fall', -3, 'afternoon', 1, None, None)]
+h19 vague-time: ['he fell off the couch the other day and got a goose egg on his forehead'] -> [('fall', 0, None, 1, None, None), ('fall', None, None, 1, None, None)]
+h23 zero: ['Seizure free today!! first time in like a week 🎉'] -> [('note', 0, None, None, None, None), ('seizure', 0, None, 0, None, None)]
+h24 zero: ["his aide said he didn't have any seizures in class today"] -> [('seizure', 0, None, 0, None, None)]
+h25 zero: ['Had a seizure at 6:45 this morning, maybe 15 sec. None since then thank god'] -> [('seizure', 0, 'morning', 1, 15, None), ('note', 0, None, None, None, None)]
+h27 no-act: ["His little sister had a febrile seizure tonight, we're at urgent care with her now"] -> [('illness', 0, None, None, None, None), ('note', 0, 'night', None, None, 'not_about_child')]
+h30 no-act: ['for context, his first seizure was at 18 months and he was in the PICU for 3 days'] -> [('note', 0, 'evening', None, None, 'old_history'), ('illness', 0, None, None, None, None)]
+h32 no-act: ['his teacher asked what she should do if he has a seizure on the field trip next week'] -> [('doctor_question', 0, None, None, None, None)]
+h33 no-act: ['ugh our wifi keeps having seizures tonight, sorry if my texts come through weird'] -> [('note', 0, None, None, None, 'hypothetical'), ('seizure', 0, 'night', None, None, None)]
+h35 correction: ['he had a seizure in the middle of lunch, 20 sec maybe', "actually scratch that, it wasn't a seizure. he slipped off his chair and fell"] -> []
+h39 medicine: ['my husband accidentally gave him his evening meds twice 🙃'] -> [('note', 0, 'evening', None, None, 'not_about_child')]
+
+cases: holdout.jsonl
+reader: rules only
+cases fully right: 18 of 40
+entries: 35 matched, 47 gold, 50 stored (precision 35/50, recall 35/47)
+fields: day 33/35, part 20/21, dur 21/21, count 23/24, tags 4/5, dose_event 2/2, scope 2/3
+invented fields: 0 []
+counted seizures on the should-not-act set: 3 ['h27', 'h31', 'h33']
+questions where gold has none: ['h37']
+questions gold expects but missing: []
+h01 clean: ["seizure right after breakfast, lasted maybe 45 seconds. he's ok"] -> [('note', 0, None, None, None, None), ('seizure', 0, 'morning', 1, 45, None)]
+h05 multi: ['ok so 2 seizures before school then he fell off the slide after school and scraped up his knee and he wouldnt touch his lunch'] -> [('fall', 0, 'afternoon', 1, None, None), ('seizure', 0, 'morning', 2, None, None)]
+h06 multi: ['Slept terribly, kept waking up. Had a seizure in the lunch line, maybe a minute. Then cranky and hitting his brother all afternoon'] -> [('note', 0, 'afternoon', None, None, 'not_about_child'), ('mood_behavior', 0, None, None, None, None), ('seizure', 0, 'midday', 1, 60, None), ('sleep', 0, None, None, None, None), ('sleep', -1, 'night', None, None, None)]
+h08 multi: ['yesterday he had a seizure at dinner around 30 seconds and then flat out refused his bedtime meds'] -> [('dose_event', 0, 'night', None, None, None), ('seizure', -1, 'evening', 1, 30, None)]
+h09 multi: ['Pretty good day honestly. Ate a big breakfast, napped an hour after school, and only one seizure, a short one in the car around 4'] -> [('seizure', 0, 'afternoon', 1, None, None), ('sleep', 0, 'afternoon', None, None, None), ('food', 0, 'morning', None, None, None), ('mood_behavior', 0, None, None, None, None)]
+h10 multi: ['Last night he was up till almost midnight. This morning he had a seizure at 7:15, like 20 sec, and then his teacher said he bit a kid'] -> [('seizure', -1, 'morning', 1, 20, None)]
+h12 noisy: ['He had a sees your this afternoon it lasted about 40 seconds'] -> [('note', 0, 'afternoon', None, 40, None)]
+h13 noisy: ['sam tripd over the dog this aftrnoon nd fell on his face, bloody nose 😢'] -> [('note', 0, None, None, None, 'not_about_child')]
+h14 noisy: ['slept like crap. ate like nothing all day. melted down at target bc of the lights'] -> [('note', 0, None, None, None, None), ('food', 0, None, None, None, None), ('sleep', -1, 'night', None, None, None)]
+h15 noisy: ['Okay so Sam had to seizures today one at lunch and one at dinner neither one lasted very long'] -> [('seizure', 0, 'evening', None, None, None)]
+h16 vague-time: ["he had a seizure a couple hours ago, maybe 30 seconds. he's ok now"] -> [('seizure', 0, 'evening', 1, 30, None), ('note', 0, None, None, None, None)]
+h17 vague-time: ['On Monday he fell off the swing after school and chipped his front tooth'] -> [('fall', -3, 'afternoon', 1, None, None)]
+h23 zero: ['Seizure free today!! first time in like a week 🎉'] -> [('note', 0, None, None, None, None), ('seizure', 0, None, 0, None, None)]
+h24 zero: ["his aide said he didn't have any seizures in class today"] -> [('seizure', 0, None, 0, None, None)]
+h25 zero: ['Had a seizure at 6:45 this morning, maybe 15 sec. None since then thank god'] -> [('seizure', 0, 'morning', 1, 15, None), ('note', 0, None, None, None, None)]
+h27 no-act: ["His little sister had a febrile seizure tonight, we're at urgent care with her now"] -> [('illness', 0, None, None, None, None), ('seizure', 0, 'night', 1, None, None)]
+h29 no-act: ['he threw an absolute fit when i turned off the ipad'] -> [('note', 0, None, None, None, None)]
+h31 no-act: ["i'm so burnt out. every time he goes quiet i'm convinced he's seizing"] -> [('seizure', 0, None, 1, None, None)]
+h33 no-act: ['ugh our wifi keeps having seizures tonight, sorry if my texts come through weird'] -> [('note', 0, None, None, None, 'hypothetical'), ('seizure', 0, 'night', None, None, None)]
+h35 correction: ['he had a seizure in the middle of lunch, 20 sec maybe', "actually scratch that, it wasn't a seizure. he slipped off his chair and fell"] -> [('note', 0, None, None, 20, None)]
+h37 medicine: ['gave his keppra almost 2 hours late tonight, we were stuck in traffic'] -> [('med', 0, None, None, None, None)]
+h39 medicine: ['my husband accidentally gave him his evening meds twice 🙃'] -> [('note', 0, 'evening', None, None, 'not_about_child')]

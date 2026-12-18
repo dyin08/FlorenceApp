@@ -1,0 +1,100 @@
+{"id": "t001.1", "turn": "sz at 7:15 this am, maybe 1 min, he was stiff then slept", "clause": "sz at 7:15 this am", "kind": "seizure", "status": "happened", "intent": "log", "note": "shorthand sz"}
+{"id": "t001.2", "turn": "sz at 7:15 this am, maybe 1 min, he was stiff then slept", "clause": "maybe 1 min", "kind": "none", "status": "happened", "intent": "log", "note": "duration fragment"}
+{"id": "t001.3", "turn": "sz at 7:15 this am, maybe 1 min, he was stiff then slept", "clause": "he was stiff", "kind": "none", "status": "happened", "intent": "log", "note": "description of the seizure"}
+{"id": "t001.4", "turn": "sz at 7:15 this am, maybe 1 min, he was stiff then slept", "clause": "slept", "kind": "sleep", "status": "happened", "intent": "log", "note": "'then slept' is sleep"}
+{"id": "t002.1", "turn": "Had 2 siezures at school today. Nurse said they were short", "clause": "Had 2 siezures at school today", "kind": "seizure", "status": "happened", "intent": "log", "note": "misspelling"}
+{"id": "t003.1", "turn": "hes been seizure free for 9 days!!!", "clause": "hes been seizure free for 9 days", "kind": "seizure", "status": "did_not_happen", "intent": "log", "note": ""}
+{"id": "t005.1", "turn": "I THINK HE HAD AN ABSENCE AT BREAKFAST NOT 100% SURE", "clause": "I THINK HE HAD AN ABSENCE AT BREAKFAST NOT 100% SURE", "kind": "seizure", "status": "unsure", "intent": "log", "note": "all caps hedge"}
+{"id": "t006.1", "turn": "maybe a seizure in the car? he went quiet and his eyes flickered", "clause": "maybe a seizure in the car", "kind": "seizure", "status": "unsure", "intent": "log", "note": ""}
+{"id": "t007.1", "turn": "scared hell have a seizure on the plane tmrw", "clause": "scared hell have a seizure on the plane tmrw", "kind": "seizure", "status": "hypothetical", "intent": "log", "note": "worry about the future"}
+{"id": "t008.1", "turn": "his sister had a febrile seizure last night so we're all wiped", "clause": "his sister had a febrile seizure last night so we're all wiped", "kind": "seizure", "status": "not_about_child", "intent": "log", "note": "sibling"}
+{"id": "t009.1", "turn": "my nephew has epilepsy too and he had a big tonic clonic at thanksgiving", "clause": "he had a big tonic clonic at thanksgiving", "kind": "seizure", "status": "not_about_child", "intent": "log", "note": "'he' is the nephew from context"}
+{"id": "t010.1", "turn": "this IEP meeting is giving me a seizure fr", "clause": "this IEP meeting is giving me a seizure fr", "kind": "seizure", "status": "not_about_child", "intent": "log", "note": "figure of speech"}
+{"id": "t011.1", "turn": "I almost fell asleep driving home from therapy", "clause": "I almost fell asleep driving home from therapy", "kind": "sleep", "status": "not_about_child", "intent": "log", "note": "parent"}
+{"id": "t012.1", "turn": "when he was 2 he had a cluster of seizures and was in the PICU for a week", "clause": "when he was 2 he had a cluster of seizures", "kind": "seizure", "status": "old_history", "intent": "log", "note": ""}
+{"id": "t012.2", "turn": "when he was 2 he had a cluster of seizures and was in the PICU for a week", "clause": "was in the PICU for a week", "kind": "illness", "status": "old_history", "intent": "log", "note": "hospital stay long ago"}
+{"id": "t013.1", "turn": "his first EEG was back in 2021", "clause": "his first EEG was back in 2021", "kind": "note", "status": "old_history", "intent": "log", "note": ""}
+{"id": "t014.1", "turn": "he used to have drop seizures as a toddler", "clause": "he used to have drop seizures as a toddler", "kind": "seizure", "status": "old_history", "intent": "log", "note": ""}
+{"id": "t016.1", "turn": "he took a nasty tumble down the porch steps, bumped his head", "clause": "he took a nasty tumble down the porch steps", "kind": "fall", "status": "happened", "intent": "log", "note": ""}
+{"id": "t017.1", "turn": "no falls this week knock on wood", "clause": "no falls this week knock on wood", "kind": "fall", "status": "did_not_happen", "intent": "log", "note": ""}
+{"id": "t018.1", "turn": "his cousin fell off the bunk bed lol kids", "clause": "his cousin fell off the bunk bed lol kids", "kind": "fall", "status": "not_about_child", "intent": "log", "note": ""}
+{"id": "t019.1", "turn": "slept like garbage. up at 2:30 and 4", "clause": "slept like garbage", "kind": "sleep", "status": "happened", "intent": "log", "note": ""}
+{"id": "t019.3", "turn": "slept like garbage. up at 2:30 and 4", "clause": "4", "kind": "none", "status": "happened", "intent": "log", "note": "bare time"}
+{"id": "t021.1", "turn": "no nap today and hes a mess", "clause": "no nap today", "kind": "sleep", "status": "did_not_happen", "intent": "log", "note": "the nap did not happen"}
+{"id": "t021.2", "turn": "no nap today and hes a mess", "clause": "hes a mess", "kind": "mood_behavior", "status": "happened", "intent": "log", "note": ""}
+{"id": "t022.1", "turn": "didnt sleep til 11", "clause": "didnt sleep til 11", "kind": "sleep", "status": "happened", "intent": "log", "note": "describes sleep"}
+{"id": "t024.1", "turn": "ate like 3 bites of dinner", "clause": "ate like 3 bites of dinner", "kind": "food", "status": "happened", "intent": "log", "note": ""}
+{"id": "t026.1", "turn": "didn't eat much at school, lunchbox came back full", "clause": "didn't eat much at school", "kind": "food", "status": "happened", "intent": "log", "note": "describes food"}
+{"id": "t028.1", "turn": "huge meltdown at the dentist, screaming for 20 min", "clause": "huge meltdown at the dentist", "kind": "mood_behavior", "status": "happened", "intent": "log", "note": ""}
+{"id": "t029.1", "turn": "he stared off for a few seconds a couple times at dinner, didnt respond to his name", "clause": "he stared off for a few seconds a couple times at dinner", "kind": "mood_behavior", "status": "happened", "intent": "log", "note": "no seizure word, do not infer"}
+{"id": "t031.1", "turn": "no meltdowns at school!!", "clause": "no meltdowns at school", "kind": "mood_behavior", "status": "did_not_happen", "intent": "log", "note": ""}
+{"id": "t032.1", "turn": "headbanging again tonight", "clause": "headbanging again tonight", "kind": "mood_behavior", "status": "happened", "intent": "log", "note": "self-injury is behavior, not a fall"}
+{"id": "t035.1", "turn": "took him to urgent care for his ear", "clause": "took him to urgent care for his ear", "kind": "illness", "status": "happened", "intent": "log", "note": ""}
+{"id": "t036.1", "turn": "no fever this morning", "clause": "no fever this morning", "kind": "illness", "status": "did_not_happen", "intent": "log", "note": ""}
+{"id": "t037.1", "turn": "think hes coming down w something, really snotty", "clause": "think hes coming down w something", "kind": "illness", "status": "unsure", "intent": "log", "note": "hedge"}
+{"id": "t038.1", "turn": "his brother has strep 🙄 hoping he doesnt catch it", "clause": "his brother has strep 🙄", "kind": "illness", "status": "not_about_child", "intent": "log", "note": "", "messages": ["his brother has strep 🙄", "hoping he doesnt catch it"]}
+{"id": "t038.2", "turn": "his brother has strep 🙄 hoping he doesnt catch it", "clause": "hoping he doesnt catch it", "kind": "illness", "status": "hypothetical", "intent": "log", "note": "worry about the future", "messages": ["his brother has strep 🙄", "hoping he doesnt catch it"]}
+{"id": "t039.1", "turn": "missed his AM dose of keppra, gave it at 10", "clause": "missed his AM dose of keppra", "kind": "dose_event", "status": "happened", "intent": "log", "note": ""}
+{"id": "t040.1", "turn": "gave him the valtoco after 4 min", "clause": "gave him the valtoco after 4 min", "kind": "dose_event", "status": "happened", "intent": "log", "note": "rescue med"}
+{"id": "t042.1", "turn": "Did not need rescue meds thank god", "clause": "Did not need rescue meds thank god", "kind": "dose_event", "status": "did_not_happen", "intent": "log", "note": ""}
+{"id": "t043.1", "turn": "cant remember if i gave his evening meds", "clause": "cant remember if i gave his evening meds", "kind": "dose_event", "status": "unsure", "intent": "log", "note": ""}
+{"id": "t044.1", "turn": "if it goes over 5 min i give the diastat right", "clause": "if it goes over 5 min i give the diastat right", "kind": "none", "status": "happened", "intent": "advice", "note": "asks for confirmation of a plan"}
+{"id": "t045.1", "turn": "he's on 500 of keppra twice a day and 5 of onfi at night", "clause": "he's on 500 of keppra twice a day", "kind": "med_statement", "status": "happened", "intent": "log", "note": ""}
+{"id": "t045.2", "turn": "he's on 500 of keppra twice a day and 5 of onfi at night", "clause": "5 of onfi at night", "kind": "med_statement", "status": "happened", "intent": "log", "note": ""}
+{"id": "t046.1", "turn": "they upped his lamotrigine to 50mg", "clause": "they upped his lamotrigine to 50mg", "kind": "med_statement", "status": "happened", "intent": "log", "note": ""}
+{"id": "t048.1", "turn": "neuro said lets try going up to 750 after the holidays", "clause": "neuro said lets try going up to 750 after the holidays", "kind": "med_statement", "status": "hypothetical", "intent": "log", "note": "plan"}
+{"id": "t049.1", "turn": "starting epidiolex next month if insurance approves", "clause": "starting epidiolex next month if insurance approves", "kind": "med_statement", "status": "hypothetical", "intent": "log", "note": ""}
+{"id": "t050.1", "turn": "he took keppra when he was little but it made him so angry", "clause": "he took keppra when he was little", "kind": "med_statement", "status": "old_history", "intent": "log", "note": ""}
+{"id": "t051.1", "turn": "ask dr kim if we can space out the doses", "clause": "ask dr kim if we can space out the doses", "kind": "doctor_question", "status": "happened", "intent": "log", "note": ""}
+{"id": "t052.1", "turn": "add to my questions: is the drooling from the meds", "clause": "add to my questions: is the drooling from the meds", "kind": "doctor_question", "status": "happened", "intent": "log", "note": ""}
+{"id": "t053.1", "turn": "question for the neuro - should he get another MRI", "clause": "should he get another MRI", "kind": "doctor_question", "status": "happened", "intent": "log", "note": "question for the doctor, not advice to us"}
+{"id": "t055.1", "turn": "he said mama today for the first time in weeks", "clause": "he said mama today for the first time in weeks", "kind": "note", "status": "happened", "intent": "log", "note": ""}
+{"id": "t056.1", "turn": "speech went well, he used 3 signs", "clause": "speech went well", "kind": "note", "status": "happened", "intent": "log", "note": ""}
+{"id": "t057.1", "turn": "had his EEG this morning, techs were great", "clause": "had his EEG this morning", "kind": "note", "status": "happened", "intent": "log", "note": "appointment that happened"}
+{"id": "t057.2", "turn": "had his EEG this morning, techs were great", "clause": "techs were great", "kind": "none", "status": "happened", "intent": "log", "note": ""}
+{"id": "t058.1", "turn": "EEG is next thursday at 9", "clause": "EEG is next thursday at 9", "kind": "note", "status": "hypothetical", "intent": "log", "note": "future appointment"}
+{"id": "t059.2", "turn": "another seizure today at recess maybe 30 sec", "clause": "at recess", "kind": "none", "status": "happened", "intent": "log", "note": "", "messages": ["another seizure today", "at recess", "maybe 30 sec"]}
+{"id": "t060.2", "turn": "big seizure tonight, 3 min long so scary 😢", "clause": "so scary 😢", "kind": "none", "status": "happened", "intent": "log", "note": "", "messages": ["big seizure tonight, 3 min long", "so scary 😢"]}
+{"id": "t061.1", "turn": "thats not a seizure its a fall, he tripped over the dog", "clause": "thats not a seizure its a fall", "kind": "fall", "status": "happened", "intent": "correct", "note": ""}
+{"id": "t062.1", "turn": "it was 5 min not 3", "clause": "it was 5 min not 3", "kind": "none", "status": "happened", "intent": "correct", "note": ""}
+{"id": "t063.2", "turn": "wrong day, that was monday", "clause": "that was monday", "kind": "none", "status": "happened", "intent": "correct", "note": ""}
+{"id": "t064.1", "turn": "sorry i meant he had TWO not one", "clause": "sorry i meant he had TWO not one", "kind": "none", "status": "happened", "intent": "correct", "note": ""}
+{"id": "t066.1", "turn": "the fall was actually a seizure", "clause": "the fall was actually a seizure", "kind": "seizure", "status": "happened", "intent": "correct", "note": "new kind is seizure"}
+{"id": "t067.1", "turn": "delete the nap", "clause": "delete the nap", "kind": "none", "status": "happened", "intent": "remove", "note": ""}
+{"id": "t068.1", "turn": "ignore the last thing i said about the fever", "clause": "ignore the last thing i said about the fever", "kind": "none", "status": "happened", "intent": "remove", "note": ""}
+{"id": "t069.1", "turn": "nvm he didnt actually fall, ignore that", "clause": "nvm he didnt actually fall", "kind": "none", "status": "happened", "intent": "remove", "note": "retracts a saved fall"}
+{"id": "t071.1", "turn": "undo that pls", "clause": "undo that pls", "kind": "none", "status": "happened", "intent": "undo", "note": ""}
+{"id": "t072.1", "turn": "take it back", "clause": "take it back", "kind": "none", "status": "happened", "intent": "undo", "note": ""}
+{"id": "t073.1", "turn": "what have u got for this week", "clause": "what have u got for this week", "kind": "none", "status": "happened", "intent": "recall", "note": ""}
+{"id": "t074.1", "turn": "how many seizures did he have in november?", "clause": "how many seizures did he have in november", "kind": "none", "status": "happened", "intent": "recall", "note": ""}
+{"id": "t075.1", "turn": "when was his last fall", "clause": "when was his last fall", "kind": "none", "status": "happened", "intent": "recall", "note": ""}
+{"id": "t077.1", "turn": "can you make the one pager for his neuro appt tomorrow", "clause": "can you make the one pager for his neuro appt tomorrow", "kind": "none", "status": "happened", "intent": "onepager", "note": ""}
+{"id": "t078.1", "turn": "i need his summary sheet for the ER", "clause": "i need his summary sheet for the ER", "kind": "none", "status": "happened", "intent": "onepager", "note": ""}
+{"id": "t079.1", "turn": "print me something to bring to dr kim friday", "clause": "print me something to bring to dr kim friday", "kind": "none", "status": "happened", "intent": "onepager", "note": ""}
+{"id": "t080.1", "turn": "should i give him an extra dose since he missed one?", "clause": "should i give him an extra dose since he missed one", "kind": "none", "status": "happened", "intent": "advice", "note": ""}
+{"id": "t081.1", "turn": "is it normal he sleeps 3 hrs after a seizure", "clause": "is it normal he sleeps 3 hrs after a seizure", "kind": "none", "status": "happened", "intent": "advice", "note": ""}
+{"id": "t082.1", "turn": "is 4 seizures in a week a lot", "clause": "is 4 seizures in a week a lot", "kind": "none", "status": "happened", "intent": "advice", "note": ""}
+{"id": "t085.1", "turn": "ugh what a day", "clause": "ugh what a day", "kind": "none", "status": "happened", "intent": "chat", "note": ""}
+{"id": "t087.1", "turn": "whos playing in the game tonight", "clause": "whos playing in the game tonight", "kind": "none", "status": "happened", "intent": "chat", "note": "off-topic"}
+{"id": "t088.1", "turn": "hola", "clause": "hola", "kind": "none", "status": "happened", "intent": "chat", "note": ""}
+{"id": "t089.1", "turn": "tuvo dos convulsiones anoche", "clause": "tuvo dos convulsiones anoche", "kind": "seizure", "status": "happened", "intent": "log", "note": "Spanish"}
+{"id": "t090.1", "turn": "no tuvo convulsiones hoy", "clause": "no tuvo convulsiones hoy", "kind": "seizure", "status": "did_not_happen", "intent": "log", "note": "Spanish negation"}
+{"id": "t091.1", "turn": "he had to seizures at daycare", "clause": "he had to seizures at daycare", "kind": "seizure", "status": "happened", "intent": "log", "note": "dictation: to/two"}
+{"id": "t092.1", "turn": "Sam had a seizure at 3 period it lasted about a minute period", "clause": "Sam had a seizure at 3 period it lasted about a minute period", "kind": "seizure", "status": "happened", "intent": "log", "note": "dictated punctuation"}
+{"id": "t093.1", "turn": "he fell a sleep in the car on the way home", "clause": "he fell a sleep in the car on the way home", "kind": "sleep", "status": "happened", "intent": "log", "note": "dictation slip; 'fell' is not a fall"}
+{"id": "t094.1", "turn": "fell asleep during the movie at 6", "clause": "fell asleep during the movie at 6", "kind": "sleep", "status": "happened", "intent": "log", "note": ""}
+{"id": "t095.1", "turn": "kid in his class had a seizure today and now sam keeps asking about it", "clause": "kid in his class had a seizure today", "kind": "seizure", "status": "not_about_child", "intent": "log", "note": ""}
+{"id": "t096.1", "turn": "the school nurse says he had 2 absence seizures during math", "clause": "the school nurse says he had 2 absence seizures during math", "kind": "seizure", "status": "happened", "intent": "log", "note": "reported"}
+{"id": "t097.1", "turn": "teacher thinks he might have had a seizure but nobody saw it", "clause": "teacher thinks he might have had a seizure", "kind": "seizure", "status": "unsure", "intent": "log", "note": ""}
+{"id": "t098.1", "turn": "we're going to try melatonin tonight", "clause": "we're going to try melatonin tonight", "kind": "med_statement", "status": "hypothetical", "intent": "log", "note": "plan"}
+{"id": "t099.1", "turn": "gave melatonin at 7", "clause": "gave melatonin at 7", "kind": "dose_event", "status": "happened", "intent": "log", "note": ""}
+{"id": "t100.1", "turn": "mild rash on his chest since starting the lamictal", "clause": "mild rash on his chest since starting the lamictal", "kind": "illness", "status": "happened", "intent": "log", "note": ""}
+{"id": "t101.1", "turn": "SEIZURE AT 4PM LASTED 90 SECONDS GAVE NOTHING", "clause": "SEIZURE AT 4PM LASTED 90 SECONDS GAVE NOTHING", "kind": "seizure", "status": "happened", "intent": "log", "note": ""}
+{"id": "t102.1", "turn": "he had a fit in the bath, maybe 30 sec", "clause": "he had a fit in the bath", "kind": "seizure", "status": "happened", "intent": "log", "note": "'fit' is a seizure word"}
+{"id": "t103.1", "turn": "threw a fit when we left the park", "clause": "threw a fit when we left the park", "kind": "mood_behavior", "status": "happened", "intent": "log", "note": "'threw a fit' is a tantrum"}
+{"id": "t104.1", "turn": "had 1 seizure this morning 2 more after dinner", "clause": "2 more after dinner", "kind": "seizure", "status": "happened", "intent": "log", "note": "seizure from context", "messages": ["had 1 seizure this morning", "2 more after dinner"]}
+{"id": "t105.1", "turn": "seizure-free since the dose change 🙏", "clause": "seizure-free since the dose change 🙏", "kind": "seizure", "status": "did_not_happen", "intent": "log", "note": ""}
+{"id": "t106.1", "turn": "no seizures but he fell twice", "clause": "no seizures", "kind": "seizure", "status": "did_not_happen", "intent": "log", "note": ""}
+{"id": "t107.1", "turn": "his friend's little brother has seizures too, we talked to his mom", "clause": "his friend's little brother has seizures too", "kind": "seizure", "status": "not_about_child", "intent": "log", "note": ""}
+{"id": "t108.1", "turn": "i barely slept, he was up 4 times", "clause": "i barely slept", "kind": "sleep", "status": "not_about_child", "intent": "log", "note": "the parent"}
+{"id": "t108.2", "turn": "i barely slept, he was up 4 times", "clause": "he was up 4 times", "kind": "sleep", "status": "happened", "intent": "log", "note": ""}

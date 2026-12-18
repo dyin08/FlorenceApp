@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2f4a3a">
+<title>Florence</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="manifest" href="/manifest.webmanifest">
+</head>
+<body class="start">
+<main class="start-main">
+  <h1 class="brand">Florence</h1>
+  <p class="lede">Text how Sam's day went, any way you like. Florence saves it, shows you what it saved, and builds a one-page summary for his neurologist.</p>
+  <form method="post" action="/start" class="start-form">
+    <input type="hidden" name="tz" id="tz" value="America/New_York">
+    <button class="btn primary" name="seed" value="yes">Start with six weeks of Sam's texts</button>
+    <button class="btn" name="seed" value="no">Start with an empty log</button>
+  </form>
+  <p class="fine">Each start makes a private log behind its own link. Open the same link on another phone to pick up where you left off. All data here is made up.</p>
+</main>
+<script src="/static/start.js"></script>
+</body>
+</html>

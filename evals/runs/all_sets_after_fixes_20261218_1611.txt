@@ -1,0 +1,134 @@
+# all eval sets after the last fix round, 2026-12-18 16:11:59. Only the *_blind_run1.txt files are blind.
+# model sha256 abaffd180d576a7b9f064d15b23d0fccc688ae4d64b15c4823e15e321d6fe8f1
+
+## cases.jsonl model+cues
+cases: cases.jsonl
+reader: model + cues
+cases fully right: 52 of 52
+entries: 51 matched, 51 gold, 51 stored (precision 51/51, recall 51/51)
+fields: day 50/50, part 23/23, dur 27/27, count 34/34, tags 3/3, scope 6/6, confirmed 2/2, dose_event 2/2
+invented fields: 0 []
+counted seizures on the should-not-act set: 0 []
+questions where gold has none: []
+questions gold expects but missing: []
+
+## cases.jsonl --rules
+cases: cases.jsonl
+reader: rules only
+cases fully right: 52 of 52
+entries: 51 matched, 51 gold, 51 stored (precision 51/51, recall 51/51)
+fields: day 50/50, part 23/23, dur 27/27, count 34/34, tags 3/3, scope 6/6, confirmed 2/2, dose_event 2/2
+invented fields: 0 []
+counted seizures on the should-not-act set: 0 []
+questions where gold has none: []
+questions gold expects but missing: []
+
+## holdout.jsonl model+cues
+cases: holdout.jsonl
+reader: model + cues
+cases fully right: 37 of 40
+entries: 46 matched, 47 gold, 47 stored (precision 46/47, recall 46/47)
+fields: day 46/46, part 24/24, dur 23/24, count 28/28, tags 6/6, dose_event 4/4, scope 4/4
+invented fields: 1 ['h35 dur=20']
+counted seizures on the should-not-act set: 0 []
+questions where gold has none: ['h12']
+questions gold expects but missing: []
+
+## holdout.jsonl --rules
+cases: holdout.jsonl
+reader: rules only
+cases fully right: 37 of 40
+entries: 46 matched, 47 gold, 47 stored (precision 46/47, recall 46/47)
+fields: day 46/46, part 24/24, dur 23/24, count 28/28, tags 6/6, dose_event 4/4, scope 4/4
+invented fields: 1 ['h35 dur=20']
+counted seizures on the should-not-act set: 0 []
+questions where gold has none: ['h12']
+questions gold expects but missing: []
+
+## holdout2.jsonl model+cues
+cases: holdout2.jsonl
+reader: model + cues
+cases fully right: 36 of 40
+entries: 57 matched, 58 gold, 59 stored (precision 57/59, recall 57/58)
+fields: day 54/56, part 43/45, dur 20/20, count 31/31, tags 10/10, dose_event 5/5, scope 6/6
+invented fields: 0 []
+counted seizures on the should-not-act set: 0 []
+questions where gold has none: ['k21']
+questions gold expects but missing: []
+
+## holdout2.jsonl --rules
+cases: holdout2.jsonl
+reader: rules only
+cases fully right: 32 of 40
+entries: 53 matched, 58 gold, 58 stored (precision 53/58, recall 53/58)
+fields: day 52/53, part 41/43, dur 20/20, count 31/31, tags 10/10, dose_event 4/4, scope 6/6
+invented fields: 0 []
+counted seizures on the should-not-act set: 0 []
+questions where gold has none: ['k21', 'k38']
+questions gold expects but missing: []
+
+## holdout3.jsonl model+cues
+cases: holdout3.jsonl
+reader: model + cues
+cases fully right: 37 of 40
+entries: 62 matched, 62 gold, 64 stored (precision 62/64, recall 62/62)
+fields: day 61/61, part 42/43, dur 22/22, count 34/34, tags 11/11, dose_event 8/8, scope 5/5
+invented fields: 0 []
+counted seizures on the should-not-act set: 0 []
+questions where gold has none: []
+questions gold expects but missing: []
+
+## holdout3.jsonl --rules
+cases: holdout3.jsonl
+reader: rules only
+cases fully right: 35 of 40
+entries: 62 matched, 62 gold, 66 stored (precision 62/66, recall 62/62)
+fields: day 60/61, part 43/43, dur 22/22, count 34/34, tags 11/11, dose_event 8/8, scope 5/5
+invented fields: 0 []
+counted seizures on the should-not-act set: 0 []
+questions where gold has none: []
+questions gold expects but missing: ['m14']
+
+## holdout4.jsonl model+cues
+cases: holdout4.jsonl
+reader: model + cues
+cases fully right: 38 of 40
+entries: 64 matched, 64 gold, 64 stored (precision 64/64, recall 64/64)
+fields: day 63/63, part 45/48, dur 23/25, count 37/38, tags 5/5, dose_event 5/5, scope 8/8
+invented fields: 0 []
+counted seizures on the should-not-act set: 0 []
+questions where gold has none: []
+questions gold expects but missing: []
+
+## holdout4.jsonl --rules
+cases: holdout4.jsonl
+reader: rules only
+cases fully right: 35 of 40
+entries: 62 matched, 64 gold, 66 stored (precision 62/66, recall 62/64)
+fields: day 61/61, part 45/47, dur 23/25, count 37/38, tags 5/5, dose_event 4/4, scope 8/8
+invented fields: 0 []
+counted seizures on the should-not-act set: 0 []
+questions where gold has none: ['n39']
+questions gold expects but missing: ['n14']
+
+## holdout5.jsonl model+cues
+cases: holdout5.jsonl
+reader: model + cues
+cases fully right: 18 of 40
+entries: 58 matched, 66 gold, 74 stored (precision 58/74, recall 58/66)
+fields: day 51/56, part 33/39, dur 17/19, count 29/32, tags 4/8, dose_event 5/7, scope 5/7
+invented fields: 1 ['p20 day=-3']
+counted seizures on the should-not-act set: 0 []
+questions where gold has none: []
+questions gold expects but missing: ['p14']
+
+## holdout5.jsonl --rules
+cases: holdout5.jsonl
+reader: rules only
+cases fully right: 14 of 40
+entries: 58 matched, 66 gold, 80 stored (precision 58/80, recall 58/66)
+fields: day 52/57, part 35/40, dur 18/21, count 31/34, tags 4/9, dose_event 6/6, scope 5/7
+invented fields: 1 ['p20 day=-3']
+counted seizures on the should-not-act set: 0 []
+questions where gold has none: ['p39']
+questions gold expects but missing: ['p14']

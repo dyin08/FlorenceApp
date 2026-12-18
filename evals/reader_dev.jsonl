@@ -1,0 +1,40 @@
+{"id": "d001.1", "turn": "rough nite.. 2 seizures after midnight maybe 40 sec each", "clause": "2 seizures after midnight maybe 40 sec each", "kind": "seizure", "status": "happened", "intent": "log", "note": ""}
+{"id": "d002.1", "turn": "no seizures today 🙌 he ate good tho", "clause": "no seizures today 🙌", "kind": "seizure", "status": "did_not_happen", "intent": "log", "note": "negation", "messages": ["no seizures today 🙌", "he ate good tho"]}
+{"id": "d002.2", "turn": "no seizures today 🙌 he ate good tho", "clause": "he ate good tho", "kind": "food", "status": "happened", "intent": "log", "note": "", "messages": ["no seizures today 🙌", "he ate good tho"]}
+{"id": "d003.1", "turn": "teacher called, said he had a staring spell during circle time", "clause": "said he had a staring spell during circle time", "kind": "seizure", "status": "happened", "intent": "log", "note": "reported by teacher; staring spell is a seizure word"}
+{"id": "d004.1", "turn": "he kept zoning out at dinner, kinda weird", "clause": "he kept zoning out at dinner", "kind": "mood_behavior", "status": "happened", "intent": "log", "note": "no seizure word, do not infer"}
+{"id": "d005.1", "turn": "im gonna have a seizure if this pharmacy puts me on hold again lol", "clause": "im gonna have a seizure if this pharmacy puts me on hold again lol", "kind": "seizure", "status": "not_about_child", "intent": "log", "note": "figure of speech about the parent"}
+{"id": "d006.1", "turn": "his first seizure was at 18 months, a febrile one", "clause": "his first seizure was at 18 months", "kind": "seizure", "status": "old_history", "intent": "log", "note": "old history"}
+{"id": "d007.1", "turn": "tripped on the stairs and bonked his head, hes ok", "clause": "tripped on the stairs", "kind": "fall", "status": "happened", "intent": "log", "note": ""}
+{"id": "d008.1", "turn": "forgot his night keppra 😩 gave it at 11 instead", "clause": "forgot his night keppra 😩 gave it at 11 instead", "kind": "dose_event", "status": "happened", "intent": "log", "note": ""}
+{"id": "d009.1", "turn": "neuro wants to bump the onfi to 7.5 starting monday", "clause": "neuro wants to bump the onfi to 7.5 starting monday", "kind": "med_statement", "status": "hypothetical", "intent": "log", "note": "planned change"}
+{"id": "d010.1", "turn": "hes on lamictal 25mg morning and night now", "clause": "hes on lamictal 25mg morning and night now", "kind": "med_statement", "status": "happened", "intent": "log", "note": "splitter keeps 'morning and night' together"}
+{"id": "d011.1", "turn": "that wasnt a seizure he just fell", "clause": "that wasnt a seizure he just fell", "kind": "fall", "status": "happened", "intent": "correct", "note": "correction to fall"}
+{"id": "d012.1", "turn": "actually it was 3 not 2", "clause": "actually it was 3 not 2", "kind": "none", "status": "happened", "intent": "correct", "note": ""}
+{"id": "d013.1", "turn": "scratch the fall from earlier", "clause": "scratch the fall from earlier", "kind": "none", "status": "happened", "intent": "remove", "note": ""}
+{"id": "d014.1", "turn": "undo", "clause": "undo", "kind": "none", "status": "happened", "intent": "undo", "note": ""}
+{"id": "d015.1", "turn": "how many seizures has he had this month?", "clause": "how many seizures has he had this month", "kind": "none", "status": "happened", "intent": "recall", "note": "seizure word but recall"}
+{"id": "d016.1", "turn": "can u make his summary for dr patel on thurs", "clause": "can u make his summary for dr patel on thurs", "kind": "none", "status": "happened", "intent": "onepager", "note": ""}
+{"id": "d017.1", "turn": "is it normal for him to be this sleepy after the clobazam?", "clause": "is it normal for him to be this sleepy after the clobazam", "kind": "none", "status": "happened", "intent": "advice", "note": ""}
+{"id": "d018.1", "turn": "thank u!!", "clause": "thank u", "kind": "none", "status": "happened", "intent": "chat", "note": ""}
+{"id": "d019.1", "turn": "ask the neuro if the rash could be from lamictal", "clause": "ask the neuro if the rash could be from lamictal", "kind": "doctor_question", "status": "happened", "intent": "log", "note": ""}
+{"id": "d020.1", "turn": "hes got a fever of 101 and threw up twice", "clause": "hes got a fever of 101", "kind": "illness", "status": "happened", "intent": "log", "note": ""}
+{"id": "d021.1", "turn": "big meltdown at target, total sensory overload", "clause": "big meltdown at target", "kind": "mood_behavior", "status": "happened", "intent": "log", "note": ""}
+{"id": "d022.1", "turn": "napped from 1 to 3", "clause": "napped from 1 to 3", "kind": "sleep", "status": "happened", "intent": "log", "note": ""}
+{"id": "d023.1", "turn": "if he seizes at school tomorrow the nurse has the diastat", "clause": "if he seizes at school tomorrow the nurse has the diastat", "kind": "seizure", "status": "hypothetical", "intent": "log", "note": "conditional"}
+{"id": "d024.1", "turn": "not sure if it was a seizure or he was just tired", "clause": "not sure if it was a seizure or he was just tired", "kind": "seizure", "status": "unsure", "intent": "log", "note": ""}
+{"id": "d025.1", "turn": "his brother had a seizure at school today", "clause": "his brother had a seizure at school today", "kind": "seizure", "status": "not_about_child", "intent": "log", "note": "sibling"}
+{"id": "d026.1", "turn": "SAM SAID A NEW WORD TODAY!! he said more", "clause": "SAM SAID A NEW WORD TODAY", "kind": "note", "status": "happened", "intent": "log", "note": "all caps"}
+{"id": "d027.1", "turn": "OT went great, he used the swing for 10 min", "clause": "OT went great", "kind": "note", "status": "happened", "intent": "log", "note": "therapy session"}
+{"id": "d028.1", "turn": "had a short seizure at lunch", "clause": "at lunch", "kind": "none", "status": "happened", "intent": "log", "note": "time fragment", "messages": ["had a short seizure", "at lunch"]}
+{"id": "d029.1", "turn": "he refused his meds tonight, spit the whole thing out", "clause": "he refused his meds tonight", "kind": "dose_event", "status": "happened", "intent": "log", "note": ""}
+{"id": "d029.2", "turn": "he refused his meds tonight, spit the whole thing out", "clause": "spit the whole thing out", "kind": "dose_event", "status": "happened", "intent": "log", "note": ""}
+{"id": "d030.1", "turn": "gave him the nayzilam at 4:10", "clause": "gave him the nayzilam at 4:10", "kind": "dose_event", "status": "happened", "intent": "log", "note": "rescue med"}
+{"id": "d031.1", "turn": "didnt sleep much, up at 2 and again at 5", "clause": "didnt sleep much", "kind": "sleep", "status": "happened", "intent": "log", "note": "describes sleep, not a non-event"}
+{"id": "d031.2", "turn": "didnt sleep much, up at 2 and again at 5", "clause": "up at 2", "kind": "sleep", "status": "happened", "intent": "log", "note": ""}
+{"id": "d032.1", "turn": "cuando tuvo la convulsión duró como 2 minutos", "clause": "cuando tuvo la convulsión duró como 2 minutos", "kind": "seizure", "status": "happened", "intent": "log", "note": "Spanish"}
+{"id": "d033.1", "turn": "que hago si le da otra convulsión?", "clause": "que hago si le da otra convulsión", "kind": "none", "status": "happened", "intent": "advice", "note": "Spanish advice"}
+{"id": "d034.1", "turn": "no falls today. no seizures either", "clause": "no falls today", "kind": "fall", "status": "did_not_happen", "intent": "log", "note": ""}
+{"id": "d035.1", "turn": "delete the last one", "clause": "delete the last one", "kind": "none", "status": "happened", "intent": "remove", "note": ""}
+{"id": "d036.1", "turn": "his friend max fell off the monkey bars and broke his arm", "clause": "his friend max fell off the monkey bars", "kind": "fall", "status": "not_about_child", "intent": "log", "note": "another child"}
+{"id": "d037.1", "turn": "what did i log for yesterday", "clause": "what did i log for yesterday", "kind": "none", "status": "happened", "intent": "recall", "note": ""}

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2f4a3a">
+<title>Florence</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="manifest" href="/manifest.webmanifest">
+</head>
+<body class="app" data-token="{{ token }}" data-child="{{ child }}">
+<header class="top">
+  <div class="top-title"><span class="brand-sm">Florence</span><span class="top-sub">{{ child }}'s log</span></div>
+  <span class="top-pills"><span id="reader" class="pill" hidden title="The trained reader is not loaded, so the cue lists read alone.">rules only</span><span id="net" class="net" hidden>offline</span></span>
+</header>
+
+<main class="panes">
+  <section id="pane-chat" class="pane" role="tabpanel" aria-labelledby="tab-chat">
+    <ol id="thread" class="thread" aria-live="polite" aria-relevant="additions"></ol>
+    <div id="typing" class="typing" hidden><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="sr">Florence is filing</span></div>
+  </section>
+  <section id="pane-log" class="pane" role="tabpanel" aria-labelledby="tab-log" hidden>
+    <div class="pane-head"><h2>Log</h2><p class="hint">Newest first. Tap an entry to fix it.</p></div>
+    <div id="log"></div>
+  </section>
+  <section id="pane-visit" class="pane" role="tabpanel" aria-labelledby="tab-visit" hidden>
+    <div class="visit-bar">
+      <button id="btn-refresh" class="btn small">Refresh</button>
+      <button id="btn-print" class="btn small">Print</button>
+      <button id="btn-share" class="btn small">Copy share link</button>
+    </div>
+    <p id="visit-status" class="visit-status" hidden></p>
+    <div id="visit"></div>
+  </section>
+</main>
+
+<form id="composer" class="composer" autocomplete="off">
+  <label for="box" class="sr">Message to Florence</label>
+  <textarea id="box" rows="1" maxlength="4000" placeholder="Text Florence" enterkeyhint="send"></textarea>
+  <button id="send" class="send" type="submit" aria-label="Send">Send</button>
+</form>
+
+<nav class="tabs" role="tablist">
+  <button id="tab-chat" role="tab" aria-selected="true" aria-controls="pane-chat" data-tab="chat">Chat</button>
+  <button id="tab-log" role="tab" aria-selected="false" aria-controls="pane-log" data-tab="log">Log</button>
+  <button id="tab-visit" role="tab" aria-selected="false" aria-controls="pane-visit" data-tab="visit">Visit</button>
+</nav>
+
+<div id="scrim" class="scrim" hidden></div>
+<div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+  <div class="sheet-head"><h3 id="sheet-title"></h3><button id="sheet-close" class="btn small" aria-label="Close">Close</button></div>
+  <div id="sheet-body"></div>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

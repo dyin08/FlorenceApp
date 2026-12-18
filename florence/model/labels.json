@@ -1,0 +1,73 @@
+{
+ "kind": [
+  "seizure",
+  "fall",
+  "sleep",
+  "food",
+  "mood_behavior",
+  "illness",
+  "dose_event",
+  "med_statement",
+  "doctor_question",
+  "note",
+  "none"
+ ],
+ "status": [
+  "happened",
+  "did_not_happen",
+  "unsure",
+  "hypothetical",
+  "not_about_child",
+  "old_history"
+ ],
+ "intent": [
+  "log",
+  "correct",
+  "remove",
+  "undo",
+  "recall",
+  "onepager",
+  "advice",
+  "chat"
+ ],
+ "max_len": 96,
+ "pair_input": true,
+ "base_model": "all-MiniLM-L6-v2",
+ "pooling": "mean(clause tokens) ++ mean(all tokens)",
+ "quantization": "dynamic int8 per-channel (MatMul, Gather), all int8",
+ "version": "20261218-9c3e5ef1",
+ "splitter_sha1": "1a17494f4a0d",
+ "metrics": {
+  "int8_vs_fp32_argmax_agreement": {
+   "dev": {
+    "kind": 1.0,
+    "status": 1.0,
+    "intent": 1.0
+   },
+   "test": {
+    "kind": 1.0,
+    "status": 1.0,
+    "intent": 1.0
+   }
+  },
+  "dev": {
+   "kind": 0.95,
+   "status": 1.0,
+   "intent": 1.0,
+   "all3": 0.95
+  },
+  "synthetic_val": {
+   "kind": 0.9909,
+   "status": 0.9988,
+   "intent": 0.9963,
+   "all": 0.9878
+  },
+  "test": {
+   "kind": 0.94,
+   "status": 0.97,
+   "intent": 0.97,
+   "all3": 0.91
+  }
+ },
+ "onnx_sha256": "abaffd180d576a7b9f064d15b23d0fccc688ae4d64b15c4823e15e321d6fe8f1"
+}
